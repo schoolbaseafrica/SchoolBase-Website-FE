@@ -5,6 +5,7 @@ import {
   addBillingPeriod,
   adjustInvoice,
   issueDueInvoices,
+  recordInvoicePayment,
   setBillingContract,
   voidInvoice,
 } from "../../../actions"
@@ -143,12 +144,16 @@ export function InvoiceActions({
   id: string
   canVoid: boolean
 }) {
-  const [mode, setMode] = useState<"" | "credit" | "charge" | "void">("")
+  const [mode, setMode] = useState<"" | "payment" | "credit" | "charge" | "void">("")
   const [adjustError, adjust, adjusting] = useActionState(adjustInvoice, null)
   const [voidError, cancel, voiding] = useActionState(voidInvoice, null)
+  const [paymentError, pay, paying] = useActionState(recordInvoicePayment, null)
   if (!mode)
     return (
-      <div className="flex justify-end gap-1">
+      <div className="flex flex-wrap justify-end gap-1">
+        <button type="button" className={secondary} onClick={() => setMode("payment")}>
+          Payment
+        </button>
         <button type="button" className={secondary} onClick={() => setMode("credit")}>
           Credit
         </button>
@@ -161,6 +166,66 @@ export function InvoiceActions({
           </button>
         )}
       </div>
+    )
+  if (mode === "payment")
+    return (
+      <form action={pay} className="flex flex-wrap items-end justify-end gap-2">
+        <input type="hidden" name="slug" value={slug} />
+        <input type="hidden" name="id" value={id} />
+        <p className="w-full text-right text-xs text-slate-600">
+          Money received outside Paystack. It gets a receipt; use Credit only to reduce
+          the bill.
+        </p>
+        <input
+          name="amount"
+          required
+          inputMode="decimal"
+          placeholder="₦ received"
+          aria-label="Amount received"
+          className={`${field} w-28`}
+        />
+        <input
+          name="paid_on"
+          required
+          type="date"
+          max={new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" })}
+          aria-label="Date received"
+          className={field}
+        />
+        <select
+          name="channel"
+          required
+          defaultValue="bank_transfer"
+          aria-label="How it was paid"
+          className={field}
+        >
+          <option value="bank_transfer">Bank transfer</option>
+          <option value="cash">Cash</option>
+          <option value="cheque">Cheque</option>
+          <option value="other">Other</option>
+        </select>
+        <input
+          name="reference"
+          maxLength={100}
+          placeholder="Bank reference (optional)"
+          aria-label="Bank reference"
+          className={`${field} w-44`}
+        />
+        <input
+          name="note"
+          maxLength={1000}
+          placeholder="Note (optional)"
+          aria-label="Note"
+          className={`${field} w-44`}
+        />
+        <button disabled={paying} className={primary}>
+          Record payment
+        </button>
+        <button type="button" className={secondary} onClick={() => setMode("")}>
+          Cancel
+        </button>
+        <Error message={paymentError} />
+      </form>
     )
   return (
     <form
@@ -187,7 +252,7 @@ export function InvoiceActions({
         maxLength={1000}
         placeholder={
           mode === "credit"
-            ? "e.g. paid by transfer"
+            ? "e.g. goodwill for downtime"
             : mode === "charge"
               ? "e.g. extra setup"
               : "Why void it"

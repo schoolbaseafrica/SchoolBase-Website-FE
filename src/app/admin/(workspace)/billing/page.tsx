@@ -100,7 +100,14 @@ export default async function Page({
           <tbody>
             {result.items.map((invoice) => (
               <tr key={invoice.id} className="border-t">
-                <td className="px-4 py-2 font-medium">{invoice.number}</td>
+                <td className="px-4 py-2 font-medium">
+                  <Link
+                    className="text-red-700 hover:underline"
+                    href={`/admin/billing/invoices/${invoice.id}`}
+                  >
+                    {invoice.number}
+                  </Link>
+                </td>
                 <td className="px-4 py-2">
                   <Link
                     href={`/admin/schools/${invoice.school_slug}`}

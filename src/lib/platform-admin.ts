@@ -194,6 +194,59 @@ export type BillingInvoice = {
   issued_at: string
   void_reason: string | null
   status: "open" | "overdue" | "paid" | "void"
+  /** Original total plus charges, less credits (VAT included). */
+  adjusted_total_kobo: number
+  adjusted_vat_kobo: number
+  /** Paid beyond the adjusted total, net of refunds. */
+  in_credit_kobo: number
+  /** Paid, then refunded. */
+  refunded_kobo: number
+}
+export type BillingInvoiceDetail = {
+  invoice: BillingInvoice & {
+    period_starts_on: string
+    period_ends_on: string
+    voided_at: string | null
+  }
+  lines: Array<{ id: string; description: string; amount_kobo: number }>
+  adjustments: Array<{
+    id: string
+    kind: "charge" | "credit"
+    amount_kobo: number
+    vat_kobo: number
+    reason: string
+    created_at: string
+    /** Operator who made it; absent on the school's copy. */
+    created_by?: string | null
+  }>
+  receipts: Array<{
+    id: string
+    reference: string
+    amount_kobo: number
+    paid_at: string
+    channel: string | null
+    verified_via: "webhook" | "verify" | "manual"
+    /** Operator side only. */
+    note?: string | null
+    recorded_by?: string | null
+  }>
+  overpayments: Array<{
+    receipt_id: string | null
+    adjustment_id: string | null
+    amount_kobo: number
+    /** The part used to pay a later charge instead of being refunded. */
+    applied_kobo: number
+    refunded_at: string | null
+    refund_note: string | null
+  }>
+  issuer: {
+    name: string
+    address: string | null
+    email: string | null
+    phone: string | null
+    tin: string | null
+    vat_number: string | null
+  }
 }
 export type SchoolBilling = {
   today: string

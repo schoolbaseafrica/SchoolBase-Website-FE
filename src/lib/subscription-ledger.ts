@@ -1,0 +1,224 @@
+// The SchoolBase subscription ledger for one invoice, as read on documents:
+// what was billed, changed, paid and refunded, in date order with a running
+// balance. No imports, so scripts/test-subscription-ledger.mjs runs it under
+// Node. The same file is used by the school app and the platform console.
+
+export type SubscriptionDetail = {
+  invoice: {
+    number: string
+    school_name?: string
+    period_label: string
+    period_starts_on: string
+    period_ends_on: string
+    issued_at: string
+    due_on: string
+    status: "open" | "overdue" | "paid" | "void"
+    total_kobo: number
+    vat_kobo: number
+    charges_kobo: number
+    credits_kobo: number
+    paid_kobo: number
+    outstanding_kobo: number
+    /** From newer platforms; worked out here when absent. */
+    adjusted_total_kobo?: number
+    adjusted_vat_kobo?: number
+    void_reason?: string | null
+    voided_at?: string | null
+  }
+  lines: Array<{ id: string; description: string; amount_kobo: number }>
+  adjustments: Array<{
+    id: string
+    kind: "charge" | "credit"
+    amount_kobo: number
+    /** VAT inside the amount; absent from older platforms. */
+    vat_kobo?: number
+    reason: string
+    created_at: string
+  }>
+  receipts: Array<{
+    id: string
+    reference: string
+    amount_kobo: number
+    paid_at: string
+    channel: string | null
+    verified_via: string
+  }>
+  overpayments: Array<{
+    receipt_id: string | null
+    adjustment_id?: string | null
+    amount_kobo: number
+    /** The part later used to pay a charge instead of being refunded. */
+    applied_kobo?: number
+    refunded_at: string | null
+  }>
+  issuer?: {
+    name: string
+    address: string | null
+    email: string | null
+    phone: string | null
+    tin: string | null
+    vat_number: string | null
+  }
+}
+
+export type LedgerEntry = {
+  at: string
+  kind: "invoice" | "charge" | "credit" | "payment" | "refund" | "void"
+  description: string
+  /** Adds to what the school owes. */
+  debit_kobo: number
+  /** Reduces what the school owes. */
+  credit_kobo: number
+  /** Owed after this entry; below zero means the school is in credit. */
+  balance_kobo: number
+  /** The receipt or adjustment this entry came from. */
+  source_id: string | null
+}
+
+/** What of an overpayment is (or was) given back, after any part used for a later charge. */
+const refundable = (item: SubscriptionDetail["overpayments"][number]) =>
+  item.amount_kobo - (item.applied_kobo ?? 0)
+
+const ORDER: Record<LedgerEntry["kind"], number> = {
+  invoice: 0,
+  charge: 1,
+  credit: 2,
+  payment: 3,
+  refund: 4,
+  void: 5,
+}
+
+const CHANNELS: Record<string, string> = {
+  bank_transfer: "Bank transfer",
+  cash: "Cash",
+  cheque: "Cheque",
+  other: "Other",
+  card: "card",
+  bank: "bank",
+  ussd: "USSD",
+  mobile_money: "mobile money",
+}
+
+/** How a payment reached SchoolBase, in words. */
+export function paymentMethod(receipt: SubscriptionDetail["receipts"][number]): string {
+  const channel = receipt.channel
+    ? (CHANNELS[receipt.channel] ?? receipt.channel.replaceAll("_", " "))
+    : null
+  if (receipt.verified_via === "manual") return channel ?? "Other"
+  return channel ? `Paystack (${channel})` : "Paystack"
+}
+
+export function adjustedTotal(invoice: SubscriptionDetail["invoice"]): number {
+  return (
+    invoice.adjusted_total_kobo ??
+    invoice.total_kobo + invoice.charges_kobo - invoice.credits_kobo
+  )
+}
+
+/** VAT inside the adjusted total, or null when the platform did not give VAT per adjustment. */
+export function adjustedVat(detail: SubscriptionDetail): number | null {
+  if (detail.invoice.adjusted_vat_kobo !== undefined)
+    return detail.invoice.adjusted_vat_kobo
+  if (detail.adjustments.some((item) => item.vat_kobo === undefined))
+    return detail.adjustments.length ? null : detail.invoice.vat_kobo
+  return detail.adjustments.reduce(
+    (sum, item) => sum + (item.kind === "credit" ? -1 : 1) * (item.vat_kobo ?? 0),
+    detail.invoice.vat_kobo
+  )
+}
+
+/** Every entry in date order, with the balance after each. */
+export function ledger(detail: SubscriptionDetail): LedgerEntry[] {
+  const { invoice } = detail
+  const raw: Omit<LedgerEntry, "balance_kobo">[] = [
+    {
+      at: invoice.issued_at,
+      kind: "invoice",
+      description: `Invoice ${invoice.number} issued: ${invoice.period_label}`,
+      debit_kobo: invoice.total_kobo,
+      credit_kobo: 0,
+      source_id: null,
+    },
+  ]
+  for (const item of detail.adjustments) {
+    raw.push({
+      at: item.created_at,
+      kind: item.kind,
+      description: `${item.kind === "charge" ? "Charge" : "Credit"}: ${item.reason}`,
+      debit_kobo: item.kind === "charge" ? item.amount_kobo : 0,
+      credit_kobo: item.kind === "credit" ? item.amount_kobo : 0,
+      source_id: item.id,
+    })
+  }
+  for (const item of detail.receipts) {
+    raw.push({
+      at: item.paid_at,
+      kind: "payment",
+      description: `Payment received, ${paymentMethod(item)}, ref ${item.reference}`,
+      debit_kobo: 0,
+      credit_kobo: item.amount_kobo,
+      source_id: item.id,
+    })
+  }
+  for (const item of detail.overpayments) {
+    if (!item.refunded_at || refundable(item) <= 0) continue
+    raw.push({
+      at: item.refunded_at,
+      kind: "refund",
+      description: "Refund of money paid beyond the invoice",
+      debit_kobo: refundable(item),
+      credit_kobo: 0,
+      source_id: item.receipt_id ?? item.adjustment_id ?? null,
+    })
+  }
+  // The invoice opens the account, even when money arrived before it was issued.
+  raw.sort(
+    (a, b) =>
+      Number(b.kind === "invoice") - Number(a.kind === "invoice") ||
+      Date.parse(a.at) - Date.parse(b.at) ||
+      ORDER[a.kind] - ORDER[b.kind]
+  )
+  let balance = 0
+  const entries = raw.map((entry) => {
+    balance += entry.debit_kobo - entry.credit_kobo
+    return { ...entry, balance_kobo: balance }
+  })
+  // A cancelled invoice is owed no longer; only what is still owed is written off.
+  if (invoice.status === "void" && balance > 0) {
+    entries.push({
+      at: invoice.voided_at ?? entries[entries.length - 1].at,
+      kind: "void",
+      description: `Invoice cancelled${invoice.void_reason ? `: ${invoice.void_reason}` : ""}`,
+      debit_kobo: 0,
+      credit_kobo: balance,
+      balance_kobo: 0,
+      source_id: null,
+    })
+  }
+  return entries
+}
+
+/** What the school owed on this invoice straight after a payment. */
+export function balanceAfter(
+  detail: SubscriptionDetail,
+  receiptId: string
+): number | null {
+  const entry = ledger(detail).find(
+    (item) => item.kind === "payment" && item.source_id === receiptId
+  )
+  return entry ? entry.balance_kobo : null
+}
+
+/** Money owed back to the school that has not been refunded yet. */
+export function awaitingRefund(detail: SubscriptionDetail): number {
+  return detail.overpayments
+    .filter((item) => !item.refunded_at)
+    .reduce((sum, item) => sum + refundable(item), 0)
+}
+
+/** Money given back to the school. */
+export function refunded(detail: SubscriptionDetail): number {
+  return detail.overpayments
+    .filter((item) => item.refunded_at)
+    .reduce((sum, item) => sum + refundable(item), 0)
+}

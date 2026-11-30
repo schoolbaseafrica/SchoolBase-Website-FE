@@ -4,7 +4,7 @@ import { useActionState, useState } from "react"
 import { markOverpaymentRefunded } from "../../actions"
 
 /** Record that an overpayment has been refunded in Paystack. */
-export function RefundForm({ id }: { id: string }) {
+export function RefundForm({ id, amountKobo }: { id: string; amountKobo: number }) {
   const [error, action, pending] = useActionState(markOverpaymentRefunded, null)
   const [open, setOpen] = useState(false)
   if (!open)
@@ -20,6 +20,7 @@ export function RefundForm({ id }: { id: string }) {
   return (
     <form action={action} className="mt-2 w-full space-y-2">
       <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="amount_kobo" value={amountKobo} />
       <label className="sr-only" htmlFor={`refund-${id}`}>
         Note
       </label>

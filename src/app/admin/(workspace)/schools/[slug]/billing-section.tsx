@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { naira, platformRequest, SchoolBilling } from "@/lib/platform-admin"
 import { InvoiceStatus } from "../../_components/invoice-status"
 import { ContractForm, InvoiceActions, IssueButton, PeriodForm } from "./billing-forms"
@@ -123,7 +124,14 @@ export async function BillingSection({
             <tbody>
               {billing.invoices.map((invoice) => (
                 <tr key={invoice.id} className="border-t align-top">
-                  <td className="px-3 py-2 font-medium">{invoice.number}</td>
+                  <td className="px-3 py-2 font-medium">
+                    <Link
+                      className="text-red-700 hover:underline"
+                      href={`/admin/billing/invoices/${invoice.id}`}
+                    >
+                      {invoice.number}
+                    </Link>
+                  </td>
                   <td className="px-3 py-2">{invoice.period_label}</td>
                   <td className="px-3 py-2 text-right">
                     {naira(

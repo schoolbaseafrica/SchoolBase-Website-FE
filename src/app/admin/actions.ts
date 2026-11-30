@@ -407,7 +407,7 @@ async function billingCall(
         : "The change could not be saved. Reload and try again."
   }
   revalidatePath(`/admin/schools/${slug}`)
-  revalidatePath("/admin/billing")
+  revalidatePath("/admin/billing", "layout")
   return null
 }
 
@@ -475,6 +475,51 @@ export async function adjustInvoice(_state: string | null, form: FormData) {
     { kind, amount_kobo: amount, reason },
     slug
   )
+}
+
+/** A payment received outside Paystack: bank transfer, cash or cheque. */
+export async function recordInvoicePayment(_state: string | null, form: FormData) {
+  const slug = slugOf(form)
+  const id = String(form.get("id") || "")
+  const amount = koboFrom(form.get("amount"))
+  const paidOn = String(form.get("paid_on") || "")
+  const channel = String(form.get("channel") || "")
+  const reference = String(form.get("reference") || "").trim()
+  const note = String(form.get("note") || "").trim()
+  if (
+    !slug ||
+    !/^[0-9a-f-]{36}$/i.test(id) ||
+    !amount ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(paidOn) ||
+    !["bank_transfer", "cash", "cheque", "other"].includes(channel)
+  )
+    return "Fill in the amount, the date it was received and how it was paid."
+  if (reference && !/^[\w./ -]{1,100}$/.test(reference))
+    return "The reference can use letters, numbers, spaces and . / - only."
+  try {
+    await platformRequest(`/invoices/${id}/payments`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        amount_kobo: amount,
+        paid_on: paidOn,
+        channel,
+        ...(reference ? { reference } : {}),
+        ...(note ? { note } : {}),
+      }),
+    })
+  } catch (error) {
+    if (error instanceof PlatformRequestError && error.status === 409)
+      return "A payment with that reference is already recorded on this invoice's books."
+    if (error instanceof PlatformRequestError && error.status === 400)
+      return "The platform refused this. The date cannot be in the future, and a void invoice takes no payment."
+    if (error instanceof PlatformRequestError && error.status === 403)
+      return "Only a platform admin can record payments."
+    return "The payment could not be recorded. Reload and check before trying again."
+  }
+  revalidatePath(`/admin/schools/${slug}`)
+  revalidatePath("/admin/billing", "layout")
+  return null
 }
 
 export async function voidInvoice(_state: string | null, form: FormData) {
@@ -706,19 +751,22 @@ export async function markOverpaymentRefunded(
 ): Promise<string | null> {
   const id = String(form.get("id") || "")
   const reason = String(form.get("reason") || "").trim()
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return "Reload the page and try again."
+  const amount = Number(form.get("amount_kobo"))
+  if (!/^[0-9a-f-]{36}$/i.test(id) || !Number.isSafeInteger(amount) || amount < 1)
+    return "Reload the page and try again."
   if (!reason || reason.length > 1000) return "Enter a note of up to 1,000 characters."
   try {
+    // The amount shown; the platform refuses if it changed since the page loaded.
     await platformRequest(`/billing/overpayments/${id}/refunded`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ reason, amount_kobo: amount }),
     })
   } catch (error) {
     return error instanceof PlatformRequestError && error.detail
       ? error.detail
       : "The refund could not be recorded."
   }
-  revalidatePath("/admin/billing")
+  revalidatePath("/admin/billing", "layout")
   return null
 }
