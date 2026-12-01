@@ -209,6 +209,29 @@ export function balanceAfter(
   return entry ? entry.balance_kobo : null
 }
 
+/**
+ * How a receipt's excess (beyond what was owed) stands now: the part later
+ * used to pay a charge, and the rest, either refunded or awaiting refund.
+ */
+export function excessNote(
+  item: SubscriptionDetail["overpayments"][number],
+  format: (kobo: number) => string,
+  day: (iso: string) => string
+): string {
+  const applied = Math.min(Math.max(item.applied_kobo ?? 0, 0), item.amount_kobo)
+  const rest = item.amount_kobo - applied
+  const parts: string[] = []
+  if (applied > 0) parts.push(`${format(applied)} used for a later charge`)
+  if (rest > 0)
+    parts.push(
+      item.refunded_at
+        ? `${format(rest)} refunded ${day(item.refunded_at)}`
+        : `${format(rest)} awaiting refund`
+    )
+  const total = format(item.amount_kobo)
+  return parts.length ? `${total} (${parts.join("; ")})` : total
+}
+
 /** Money owed back to the school that has not been refunded yet. */
 export function awaitingRefund(detail: SubscriptionDetail): number {
   return detail.overpayments

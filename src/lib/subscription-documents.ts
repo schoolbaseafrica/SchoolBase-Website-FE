@@ -7,6 +7,7 @@ import {
   adjustedVat,
   awaitingRefund,
   balanceAfter,
+  excessNote,
   ledger,
   paymentMethod,
   refunded,
@@ -383,11 +384,7 @@ export async function downloadSubscriptionDocument(
         ngn(Math.abs(balance)),
       ])
     const excess = detail.overpayments.find((item) => item.receipt_id === receipt.id)
-    if (excess)
-      rows.push([
-        "Beyond what was owed",
-        `${ngn(excess.amount_kobo)} (${excess.refunded_at ? `refunded ${day(excess.refunded_at)}` : "awaiting refund"})`,
-      ])
+    if (excess) rows.push(["Beyond what was owed", excessNote(excess, ngn, day)])
     y = figures(rows, y)
     pdf
       .setFont("helvetica", "normal")
