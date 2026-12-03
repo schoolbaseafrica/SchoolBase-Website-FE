@@ -3,7 +3,9 @@
 import { useActionState, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { deletePost, publishPost } from "../actions"
-import { button, field } from "../../profile/forms"
+import { useEditorState, type Editor } from "@tiptap/react"
+import { button } from "../../profile/forms"
+import { PostEditor, usePostEditor } from "./rich-editor"
 
 const MAX_LENGTH = 2000
 
@@ -18,7 +20,8 @@ export function PostComposer({
   const usedUp = allowance !== null && allowance.remaining === 0
   const router = useRouter()
   const fileInput = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState("")
+  const label = "Share something with your followers"
+  const editor = usePostEditor(label)
   const [photo, setPhoto] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -38,6 +41,14 @@ export function PostComposer({
   )
   const [result, action, pending] = useActionState(
     async (previous: Awaited<ReturnType<typeof publishPost>>, form: FormData) => {
+      if (!editor || editor.isEmpty || !editor.getText().trim())
+        return { ok: false, message: "Write something to post." }
+      if (editor.getText().trim().length > MAX_LENGTH)
+        return {
+          ok: false,
+          message: `Your post must be at most ${MAX_LENGTH} characters.`,
+        }
+      form.set("body_html", editor.getHTML())
       if (photo) {
         // The photo goes up first; the post then refers to it.
         const response = await fetch("/teacher/posts/photo", {
@@ -64,7 +75,7 @@ export function PostComposer({
       const outcome = await publishPost(previous, form)
       // A published post clears the box; a refused one keeps what was typed.
       if (outcome?.ok) {
-        setText("")
+        editor.commands.clearContent()
         choosePhoto(null)
       }
       return outcome
@@ -74,23 +85,16 @@ export function PostComposer({
 
   return (
     <form action={action} className="mt-4 space-y-3">
-      <label className="block text-sm font-semibold">
-        Share something with your followers
-        <textarea
-          name="body"
-          required
-          maxLength={MAX_LENGTH}
-          rows={4}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="A class update, a congratulations, a resource…"
-          className={field}
-        />
-      </label>
+      <div>
+        <p className="text-sm font-semibold">{label}</p>
+        <PostEditor editor={editor} />
+        <p className="mt-1 text-xs text-slate-500">
+          Use the buttons, or type Markdown: **bold**, _italic_, # heading, - list, &gt;
+          quote. Pasted Markdown is formatted too.
+        </p>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
-        <span>
-          {text.length}/{MAX_LENGTH}
-        </span>
+        {editor ? <Count editor={editor} /> : <span>0/{MAX_LENGTH}</span>}
         <span>
           {followerCount === 0
             ? "You have no followers yet. Posts still show on your page."
@@ -160,6 +164,19 @@ export function PostComposer({
         </p>
       )}
     </form>
+  )
+}
+
+/** Characters typed; subscribes only once the editor exists, so it keeps up as the teacher types. */
+function Count({ editor }: { editor: Editor }) {
+  const length = useEditorState({
+    editor,
+    selector: ({ editor }) => editor.getText().trim().length,
+  })
+  return (
+    <span className={length > MAX_LENGTH ? "font-semibold text-red-700" : undefined}>
+      {length}/{MAX_LENGTH}
+    </span>
   )
 }
 

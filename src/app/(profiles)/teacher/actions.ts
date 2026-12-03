@@ -150,7 +150,10 @@ export async function publishPost(
       method: "POST",
       teacher: true,
       json: {
-        body: String(form.get("body") || ""),
+        // Formatted (cleaned by the service) when the editor sent HTML; plain text otherwise.
+        ...(form.get("body_html") !== null
+          ? { body_html: String(form.get("body_html")) }
+          : { body: String(form.get("body") || "") }),
         photo_id: String(form.get("photo_id") || "") || null,
       },
     })

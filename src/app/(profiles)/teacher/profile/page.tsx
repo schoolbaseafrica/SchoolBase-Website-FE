@@ -15,9 +15,11 @@ import {
 import { signOutTeacher } from "../actions"
 import { CopyLink, PhotoEditor, ProfileEditor } from "./editor"
 import { DeletePostButton, PostComposer } from "./posts"
+import { ProfileDrawer } from "./drawer"
+import { PostBody } from "../../post-body"
 
 export const metadata: Metadata = {
-  title: "Your teacher profile · SchoolBase",
+  title: "Your teacher page · SchoolBase",
   robots: { index: false },
 }
 export const dynamic = "force-dynamic"
@@ -59,18 +61,11 @@ export default async function TeacherDashboard() {
     : null
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Your teacher profile</h1>
-          <p className="mt-1 text-sm text-slate-500">Signed in as {me.email}</p>
-        </div>
-        <form action={signOutTeacher}>
-          <button className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">
-            Sign out
-          </button>
-        </form>
-      </div>
+    <div className="mx-auto max-w-3xl px-4 pt-10 pb-28 sm:px-6">
+      <h1 className="text-3xl font-bold">
+        {me.full_name ? `Hello, ${me.full_name.split(" ")[0]}` : "Your teacher page"}
+      </h1>
+      <p className="mt-1 text-sm text-slate-500">Signed in as {me.email}</p>
 
       {me.hidden_at && (
         <p role="alert" className="mt-6 rounded-2xl bg-amber-50 px-5 py-4 text-amber-900">
@@ -79,37 +74,10 @@ export default async function TeacherDashboard() {
         </p>
       )}
 
-      {url && qr ? (
-        <section className="mt-8 grid gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-[1fr_auto]">
-          <div className="min-w-0">
-            <h2 className="text-xl font-bold">Share your profile</h2>
-            <p className="mt-1 text-slate-600">
-              Give students this link or QR code. They can follow you from your page.
-            </p>
-            <CopyLink url={url} />
-            <Link
-              href={`/profile/${me.handle}`}
-              className="mt-3 inline-block font-semibold text-red-700 hover:underline"
-            >
-              View your public page →
-            </Link>
-          </div>
-          <div className="flex flex-col items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt={`QR code for ${url}`} className="h-40 w-40" />
-            <a
-              href={qr}
-              download={`${me.handle}-qr.png`}
-              className="text-sm font-semibold text-red-700 hover:underline"
-            >
-              Download QR code
-            </a>
-          </div>
-        </section>
-      ) : (
+      {!me.handle && (
         <p className="mt-8 rounded-2xl bg-red-50 px-5 py-4 text-red-900">
-          Fill in your name and current school below and save. Your page address and QR
-          code appear once your profile is saved.
+          Start by setting up your profile under <strong>Profile &amp; sharing</strong>{" "}
+          (bottom left). Once it’s saved you can post and share your page.
         </p>
       )}
 
@@ -139,7 +107,9 @@ export default async function TeacherDashboard() {
                       Hidden by SchoolBase: {post.hidden_reason}
                     </p>
                   )}
-                  <p className="mt-2 whitespace-pre-line text-slate-800">{post.body}</p>
+                  <div className="mt-2">
+                    <PostBody body={post.body} html={post.body_html} />
+                  </div>
                   {post.has_photo && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -159,12 +129,6 @@ export default async function TeacherDashboard() {
           )}
         </section>
       )}
-
-      <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-xl font-bold">Your details</h2>
-        <PhotoEditor hasPhoto={me.has_photo} version={me.photo_updated_at} />
-        <ProfileEditor me={me} />
-      </section>
 
       <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-xl font-bold">
@@ -211,6 +175,62 @@ export default async function TeacherDashboard() {
           </div>
         )}
       </section>
+
+      <ProfileDrawer
+        name={me.full_name}
+        photo={
+          me.has_photo
+            ? `/teacher/photo?v=${encodeURIComponent(me.photo_updated_at ?? "0")}`
+            : null
+        }
+        openAtStart={!me.handle}
+      >
+        {url && qr ? (
+          <section className="mt-6 grid gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-[1fr_auto]">
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold">Share your profile</h2>
+              <p className="mt-1 text-slate-600">
+                Give students this link or QR code. They can follow you from your page.
+              </p>
+              <CopyLink url={url} />
+              <Link
+                href={`/profile/${me.handle}`}
+                className="mt-3 inline-block font-semibold text-red-700 hover:underline"
+              >
+                View your public page →
+              </Link>
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt={`QR code for ${url}`} className="h-40 w-40" />
+              <a
+                href={qr}
+                download={`${me.handle}-qr.png`}
+                className="text-sm font-semibold text-red-700 hover:underline"
+              >
+                Download QR code
+              </a>
+            </div>
+          </section>
+        ) : (
+          <p className="mt-6 rounded-2xl bg-red-50 px-5 py-4 text-red-900">
+            Fill in your name and current school below and save. Your page address and QR
+            code appear here once your profile is saved.
+          </p>
+        )}
+
+        <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold">Your details</h2>
+          <PhotoEditor hasPhoto={me.has_photo} version={me.photo_updated_at} />
+          <ProfileEditor me={me} />
+        </section>
+
+        <form action={signOutTeacher} className="mt-6">
+          <button className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+            Sign out
+          </button>
+        </form>
+      </ProfileDrawer>
     </div>
   )
 }

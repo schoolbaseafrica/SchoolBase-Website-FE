@@ -38,6 +38,8 @@ export type PublicProfile = {
 export type PublicPost = {
   id: string
   body: string
+  /** Cleaned by the profile service; null for posts written before formatting. */
+  body_html: string | null
   created_at: string
   has_photo: boolean
   like_count: number

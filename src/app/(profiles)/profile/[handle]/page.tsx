@@ -13,6 +13,7 @@ import {
   type PublicProfile,
 } from "@/lib/teacher-profile"
 import { FollowSection, ReportForm } from "../forms"
+import { PostBody } from "../../post-body"
 
 export const dynamic = "force-dynamic"
 
@@ -197,9 +198,9 @@ export default async function TeacherProfilePage({
                 className="scroll-mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
               >
                 <p className="text-sm text-slate-500">{postDate(post.created_at)}</p>
-                <p className="mt-2 break-words whitespace-pre-line text-slate-800">
-                  {post.body}
-                </p>
+                <div className="mt-2">
+                  <PostBody body={post.body} html={post.body_html} />
+                </div>
                 {post.has_photo && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
