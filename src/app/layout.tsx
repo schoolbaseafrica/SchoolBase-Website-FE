@@ -14,7 +14,7 @@ export const viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://borjigin.emerj.net/"),
+  metadataBase: new URL("https://schoolbase.africa/"),
   title: {
     default: "School Base",
     template: "%s | School Base",

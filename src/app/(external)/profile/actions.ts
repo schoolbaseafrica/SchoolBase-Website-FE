@@ -1,0 +1,110 @@
+"use server"
+
+import { ProfileRequestError, profileRequest } from "@/lib/teacher-profile"
+
+export type FormResult = { ok: boolean; message: string } | null
+
+const HANDLE = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+function problem(error: unknown, fallback: string) {
+  return error instanceof ProfileRequestError && error.detail ? error.detail : fallback
+}
+
+export async function followTeacher(
+  _state: FormResult,
+  form: FormData
+): Promise<FormResult> {
+  const handle = String(form.get("handle") || "")
+  if (!HANDLE.test(handle))
+    return { ok: false, message: "This profile could not be found." }
+  try {
+    await profileRequest(`/profiles/${handle}/follow`, {
+      method: "POST",
+      json: {
+        name: String(form.get("name") || ""),
+        email: String(form.get("email") || ""),
+        start_year: String(form.get("start_year") || "") || null,
+        end_year: String(form.get("end_year") || "") || null,
+      },
+    })
+  } catch (error) {
+    return {
+      ok: false,
+      message: problem(error, "Something went wrong. Please try again."),
+    }
+  }
+  return {
+    ok: true,
+    message:
+      "Almost done: check your email and open the link to confirm you’re following.",
+  }
+}
+
+export async function reportProfile(
+  _state: FormResult,
+  form: FormData
+): Promise<FormResult> {
+  const handle = String(form.get("handle") || "")
+  if (!HANDLE.test(handle))
+    return { ok: false, message: "This profile could not be found." }
+  try {
+    await profileRequest(`/profiles/${handle}/report`, {
+      method: "POST",
+      json: {
+        reason: String(form.get("reason") || ""),
+        email: String(form.get("email") || ""),
+      },
+    })
+  } catch (error) {
+    return {
+      ok: false,
+      message: problem(error, "Your report couldn’t be sent. Please try again."),
+    }
+  }
+  return { ok: true, message: "Thank you. Our team will look at this profile." }
+}
+
+export async function confirmFollow(
+  _state: FormResult,
+  form: FormData
+): Promise<FormResult> {
+  try {
+    const result = await profileRequest<{ full_name: string; handle: string }>(
+      "/followers/confirm",
+      {
+        method: "POST",
+        json: { token: String(form.get("token") || "") },
+      }
+    )
+    return { ok: true, message: `${result.full_name}|${result.handle}` }
+  } catch (error) {
+    return {
+      ok: false,
+      message: problem(error, "This link didn’t work. Please try again."),
+    }
+  }
+}
+
+export async function unsubscribe(
+  _state: FormResult,
+  form: FormData
+): Promise<FormResult> {
+  try {
+    const result = await profileRequest<{ full_name: string }>("/followers/unsubscribe", {
+      method: "POST",
+      json: {
+        follower: String(form.get("follower") || ""),
+        signature: String(form.get("signature") || ""),
+      },
+    })
+    return {
+      ok: true,
+      message: `You won’t get any more emails about ${result.full_name}.`,
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      message: problem(error, "This link didn’t work. Please try again."),
+    }
+  }
+}

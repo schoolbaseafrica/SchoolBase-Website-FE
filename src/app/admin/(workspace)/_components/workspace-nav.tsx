@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/admin/notifications", label: "Notifications" },
   { href: "/admin/infrastructure", label: "Infrastructure" },
   { href: "/admin/billing", label: "Billing" },
+  { href: "/admin/teacher-profiles", label: "Teacher profiles" },
 ]
 
 /** The operator console's sections; Platform users only for platform admins. */
