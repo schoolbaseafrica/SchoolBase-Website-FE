@@ -114,7 +114,7 @@ export function VerificationPanel({ verification }: { verification: Verification
                   {current && (
                     <p className="mt-1 text-sm text-green-800">
                       ✓ Uploaded (
-                      {current.content_type === "application/pdf" ? "PDF" : "image"},{" "}
+                      {current.content_type === "application/pdf" ? "PDF" : "photo"},{" "}
                       {size(current.size_bytes)})
                     </p>
                   )}
@@ -128,7 +128,7 @@ export function VerificationPanel({ verification }: { verification: Verification
                         : "Upload"}
                     <input
                       type="file"
-                      accept="application/pdf,image/jpeg,image/png,image/webp"
+                      accept="image/jpeg,image/png,image/webp"
                       aria-label={`Upload a document showing ${document.title.toLowerCase()}`}
                       className="sr-only"
                       disabled={busy !== null}
@@ -147,7 +147,7 @@ export function VerificationPanel({ verification }: { verification: Verification
       )}
       {canChange && (
         <p className="mt-2 text-xs text-slate-500">
-          PDF, JPEG, PNG or WebP, up to 5 MB each.
+          A clear photo or scan (JPEG, PNG or WebP), up to 5 MB each.
         </p>
       )}
       {error && (

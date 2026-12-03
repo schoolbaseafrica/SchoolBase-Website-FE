@@ -35,6 +35,8 @@ export type PublicProfile = {
   photo_version: string | null
   /** Checked by SchoolBase staff (identity and proof of teaching). */
   verified: boolean
+  /** The teacher has a payout account, so supporters can give. */
+  accepts_gifts: boolean
   follower_count: number
 }
 export type PublicPost = {
@@ -65,6 +67,27 @@ export type Verification = {
     size_bytes: number
     created_at: string
   }[]
+}
+export type Payout = {
+  account: {
+    bank_name: string
+    account_name: string
+    account_last4: string
+    needs_review: boolean
+  } | null
+  payouts?: "held" | "active"
+  held_because?: "not_verified" | "bank_changed" | null
+}
+export type ReceivedGift = {
+  id: string
+  amount_kobo: number
+  supporter_name: string | null
+  message: string | null
+  status: "paid" | "refund_pending" | "refunded" | "refund_failed"
+  paid_at: string
+}
+export function naira(kobo: number) {
+  return `₦${(kobo / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`
 }
 export type Follower = {
   name: string

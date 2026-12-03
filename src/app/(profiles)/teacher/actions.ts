@@ -203,3 +203,54 @@ export async function submitVerification(): Promise<{
   revalidatePath("/teacher/profile")
   return { ok: true, message: "Sent" }
 }
+
+type PayoutResult = { ok: boolean; message: string; accountName?: string } | null
+
+function accountFields(form: FormData) {
+  return {
+    bank_code: String(form.get("bank_code") || ""),
+    account_number: String(form.get("account_number") || "").replace(/\s/g, ""),
+  }
+}
+
+/** Look the account name up with the bank, so the teacher can check it before saving. */
+export async function checkPayoutAccount(
+  _state: PayoutResult,
+  form: FormData
+): Promise<PayoutResult> {
+  try {
+    const result = await profileRequest<{ account_name: string }>("/me/payout/resolve", {
+      method: "POST",
+      teacher: true,
+      json: accountFields(form),
+    })
+    return { ok: true, message: "Found", accountName: result.account_name }
+  } catch (error) {
+    if (error instanceof ProfileRequestError && error.status === 401) redirect("/teacher")
+    return {
+      ok: false,
+      message: problem(error, "The account couldn’t be checked. Please try again."),
+    }
+  }
+}
+
+export async function savePayoutAccount(
+  _state: PayoutResult,
+  form: FormData
+): Promise<PayoutResult> {
+  try {
+    await profileRequest("/me/payout", {
+      method: "PUT",
+      teacher: true,
+      json: accountFields(form),
+    })
+  } catch (error) {
+    if (error instanceof ProfileRequestError && error.status === 401) redirect("/teacher")
+    return {
+      ok: false,
+      message: problem(error, "Your account couldn’t be saved. Please try again."),
+    }
+  }
+  revalidatePath("/teacher/profile")
+  return { ok: true, message: "Saved" }
+}

@@ -1,5 +1,6 @@
 import "server-only"
-import { ProfileRequestError, profileFetch } from "@/lib/teacher-profile"
+import { cookies } from "next/headers"
+import { ProfileRequestError, profileFetch, teacherCookie } from "@/lib/teacher-profile"
 
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
 const MAX_BYTES = 2 * 1024 * 1024
@@ -26,25 +27,53 @@ export async function proxyImage(
   }
 }
 
-const DOCUMENT_TYPES = new Set([...TYPES, "application/pdf"])
+/**
+ * Reads an upload as it arrives and stops once it passes `maxBytes`, so an oversized body (or one
+ * without an honest Content-Length) is never held in memory whole. Null when it is too big.
+ */
+async function readLimited(request: Request, maxBytes: number) {
+  if (!request.body) return new ArrayBuffer(0)
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {})
+      return null
+    }
+    chunks.push(value)
+  }
+  const body = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    body.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return body.buffer
+}
 
 /**
- * A teacher's upload, passed on to the service, which checks the bytes again. Photos by default;
- * `document` accepts PDFs too, up to 5 MB (verification documents).
+ * A teacher's image upload, passed on to the service, which decodes and saves it again. Photos up
+ * to 2 MB; `document` allows 5 MB (verification documents: photos or scans, no PDFs). Nothing is
+ * read before the teacher's session cookie is seen, and never more than the limit.
  */
 export async function forwardUpload(
   request: Request,
   path: string,
   { document = false }: { document?: boolean } = {}
 ) {
+  if (!(await cookies()).get(teacherCookie)?.value)
+    return Response.json({ message: "Please sign in again" }, { status: 401 })
   const type = request.headers.get("content-type") || ""
-  const allowed = document ? DOCUMENT_TYPES : TYPES
   const maxBytes = document ? 5 * 1024 * 1024 : MAX_BYTES
-  if (!allowed.has(type))
+  if (!TYPES.has(type))
     return Response.json(
       {
         message: document
-          ? "Choose a PDF, JPEG, PNG or WebP file"
+          ? "Choose a photo or scan (JPEG, PNG or WebP)"
           : "Choose a JPEG, PNG or WebP image",
       },
       { status: 400 }
@@ -55,11 +84,11 @@ export async function forwardUpload(
         ? "The file must be 5 MB or smaller"
         : "The photo must be 2 MB or smaller",
     },
-    { status: 400 }
+    { status: 413 }
   )
   if (Number(request.headers.get("content-length") || 0) > maxBytes) return tooBig
-  const body = await request.arrayBuffer()
-  if (body.byteLength > maxBytes) return tooBig
+  const body = await readLimited(request, maxBytes)
+  if (!body) return tooBig
   try {
     const response = await profileFetch(path, {
       method: "PUT",

@@ -1,12 +1,14 @@
 import Link from "next/link"
 import type { Metadata } from "next"
 import { formatTime, platformRequest } from "@/lib/platform-admin"
-import { profileRequest } from "@/lib/teacher-profile"
+import { naira, profileRequest } from "@/lib/teacher-profile"
 import {
   HideForm,
   PostsPerDayForm,
   ResolveForm,
   RetryEmailForm,
+  RefundGiftForm,
+  ReleasePayoutForm,
   RevokeVerificationForm,
   TeacherPostLimitForm,
   VerificationDecisionForm,
@@ -39,12 +41,50 @@ type VerificationRequest = {
   current_school: string | null
   past_schools: { school: string; start_year: number | null; end_year: number | null }[]
   submitted_at: string
+  payout_account: {
+    bank_name: string
+    account_name: string
+    account_last4: string
+  } | null
   documents: {
     id: string
     kind: "identity" | "teaching"
     content_type: string
     size_bytes: number
     available: boolean
+  }[]
+}
+type GiftsOverview = {
+  gifts: {
+    id: string
+    amount_kobo: number
+    supporter_name: string | null
+    supporter_email: string
+    status: "paid" | "refund_pending" | "refunded" | "refund_failed"
+    paid_at: string | null
+    refund_requested_by: string | null
+    refund_reason: string | null
+    refund_error: string | null
+    teacher_id: string
+    full_name: string | null
+    handle: string | null
+    verification_status: string
+  }[]
+  held_for_unverified: { count: number; total_kobo: number }
+  bank_changes: {
+    teacher_id: string
+    full_name: string | null
+    handle: string | null
+    bank_name: string
+    account_name: string
+    account_last4: string
+    updated_at: string
+  }[]
+  not_synced: {
+    teacher_id: string
+    full_name: string | null
+    settlement_wanted: string
+    settlement_error: string | null
   }[]
 }
 type Settings = {
@@ -102,6 +142,9 @@ export default async function Page({
       operator: me.email,
     }
   ).catch(() => [] as VerificationRequest[])
+  const giftsOverview = await profileRequest<GiftsOverview>("/admin/gifts", {
+    operator: me.email,
+  }).catch(() => null)
   const settings = await profileRequest<Settings>("/admin/settings", {
     operator: me.email,
   }).catch(() => null)
@@ -222,6 +265,11 @@ export default async function Page({
                 {request.past_schools.length > 0 &&
                   ` · before: ${request.past_schools.map((entry) => entry.school).join(", ")}`}
               </p>
+              <p className="mt-1 text-sm text-slate-700">
+                {request.payout_account
+                  ? `Bank account name: ${request.payout_account.account_name} (${request.payout_account.bank_name}, ending ${request.payout_account.account_last4}). It should match the documents.`
+                  : "No bank account added yet."}
+              </p>
               <ul className="mt-2 flex flex-wrap gap-3 text-sm">
                 {request.documents.map((document) => (
                   <li key={document.id}>
@@ -254,6 +302,89 @@ export default async function Page({
             </li>
           ))}
         </ul>
+      )}
+
+      {giftsOverview && (
+        <>
+          <h2 className="mt-8 text-xl font-bold">Gifts</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Paid by Paystack straight to each teacher’s bank account; payouts wait until
+            the teacher is verified.{" "}
+            {giftsOverview.held_for_unverified.count > 0 &&
+              `${giftsOverview.held_for_unverified.count} gift(s), ${naira(giftsOverview.held_for_unverified.total_kobo)}, held for teachers not yet verified. Refund only those whose teacher will not be verified.`}
+          </p>
+          {giftsOverview.not_synced.length > 0 && (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            >
+              Paystack hasn’t yet accepted a payout change for{" "}
+              {giftsOverview.not_synced
+                .map(
+                  (row) =>
+                    `${row.full_name} (${row.settlement_wanted === "manual" ? "hold" : "release"})`
+                )
+                .join(", ")}
+              . It is retried every few minutes.{" "}
+              {giftsOverview.not_synced[0].settlement_error &&
+                `Last error: ${giftsOverview.not_synced[0].settlement_error}`}
+            </p>
+          )}
+          {giftsOverview.bank_changes.length > 0 && (
+            <ul className="mt-3 space-y-3">
+              {giftsOverview.bank_changes.map((change) => (
+                <li
+                  key={change.teacher_id}
+                  className="rounded-2xl border border-amber-300 bg-amber-50 p-4"
+                >
+                  <p className="text-sm text-amber-950">
+                    <strong>{change.full_name}</strong> changed their bank account on{" "}
+                    {formatTime(change.updated_at)}: {change.account_name} (
+                    {change.bank_name}, ending {change.account_last4}). Payouts are held
+                    until you check it matches the verified teacher.
+                  </p>
+                  {canChange && (
+                    <div className="mt-2 max-w-xl">
+                      <ReleasePayoutForm teacherId={change.teacher_id} />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {giftsOverview.gifts.length === 0 ? (
+            <p className="mt-2 text-slate-600">No gifts yet.</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {giftsOverview.gifts.map((gift) => (
+                <li
+                  key={gift.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 text-sm"
+                >
+                  <p>
+                    <strong>{naira(gift.amount_kobo)}</strong> to {gift.full_name}
+                    {gift.verification_status !== "verified" &&
+                      " (not verified)"} from {gift.supporter_name ?? "a supporter"} (
+                    {gift.supporter_email}) · {formatTime(gift.paid_at)} ·{" "}
+                    {gift.status === "paid"
+                      ? "paid"
+                      : gift.status === "refund_pending"
+                        ? `refund requested by ${gift.refund_requested_by}`
+                        : gift.status === "refunded"
+                          ? `refunded (${gift.refund_reason})`
+                          : `refund failed: ${gift.refund_error}`}
+                  </p>
+                  {canChange &&
+                    (gift.status === "paid" || gift.status === "refund_failed") && (
+                      <div className="mt-2 max-w-xl">
+                        <RefundGiftForm id={gift.id} amount={naira(gift.amount_kobo)} />
+                      </div>
+                    )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       <h2 className="mt-8 text-xl font-bold">Open reports ({reports.length})</h2>

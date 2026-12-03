@@ -1,5 +1,6 @@
 "use server"
 
+import { redirect } from "next/navigation"
 import {
   ProfileRequestError,
   profileRequest,
@@ -141,4 +142,41 @@ export async function likePost(_state: FormResult, form: FormData): Promise<Form
       message: problem(error, "This link didn’t work. Please try again."),
     }
   }
+}
+
+/** Start a gift: the profile service records it and Paystack's payment page takes over. */
+export async function startGift(_state: FormResult, form: FormData): Promise<FormResult> {
+  const handle = String(form.get("handle") || "")
+  if (!HANDLE.test(handle))
+    return { ok: false, message: "This profile could not be found." }
+  const chosen = String(form.get("amount") || "")
+  const amount = chosen === "other" ? String(form.get("other_amount") || "") : chosen
+  let url: string
+  try {
+    const result = await profileRequest<{ authorization_url: string }>(
+      `/profiles/${handle}/gifts`,
+      {
+        method: "POST",
+        json: {
+          amount: amount.replace(/[,\s₦]/g, ""),
+          email: String(form.get("email") || ""),
+          name: String(form.get("name") || ""),
+          message: String(form.get("message") || ""),
+        },
+      }
+    )
+    url = result.authorization_url
+  } catch (error) {
+    return {
+      ok: false,
+      message: problem(error, "Something went wrong. Please try again."),
+    }
+  }
+  // Only ever Paystack's own checkout.
+  if (!/^https:\/\/([a-z0-9-]+\.)*paystack\.(co|com)\//.test(url))
+    return {
+      ok: false,
+      message: "Payments are unavailable right now. Please try again later.",
+    }
+  redirect(url)
 }

@@ -6,6 +6,7 @@ import {
   followTeacher,
   likePost,
   reportProfile,
+  startGift,
   unsubscribe,
 } from "./actions"
 
@@ -280,6 +281,96 @@ export function LikeForm({
       <button disabled={pending} className={button}>
         {pending ? "Liking…" : "Like this post"}
       </button>
+      <Message result={result} />
+    </form>
+  )
+}
+
+const PRESETS = [500, 1000, 2000, 5000]
+
+/** Give money to a teacher; paid on Paystack's own page, straight to the teacher's account. */
+export function SupportForm({
+  handle,
+  name,
+  verified,
+}: {
+  handle: string
+  name: string
+  verified: boolean
+}) {
+  const [result, action, pending] = useActionState(startGift, null)
+  const [amount, setAmount] = useState("1000")
+  return (
+    <form action={action} className="mt-5 space-y-4">
+      <input type="hidden" name="handle" value={handle} />
+      <fieldset>
+        <legend className="text-sm font-semibold">Amount</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {[...PRESETS.map(String), "other"].map((value) => (
+            <label
+              key={value}
+              className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${amount === value ? "border-red-600 bg-red-50 text-red-800" : "border-slate-300"}`}
+            >
+              <input
+                type="radio"
+                name="amount"
+                value={value}
+                checked={amount === value}
+                onChange={() => setAmount(value)}
+                className="sr-only"
+              />
+              {value === "other" ? "Other" : `₦${Number(value).toLocaleString("en-NG")}`}
+            </label>
+          ))}
+        </div>
+        {amount === "other" && (
+          <label className="mt-3 block text-sm text-slate-600">
+            Amount in naira (₦200 to ₦500,000)
+            <input
+              name="other_amount"
+              required
+              inputMode="numeric"
+              pattern="[0-9,]{3,7}"
+              className={field}
+            />
+          </label>
+        )}
+      </fieldset>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="text-sm font-semibold">
+          Your name <span className="font-normal text-slate-500">(optional)</span>
+          <input name="name" maxLength={80} autoComplete="name" className={field} />
+        </label>
+        <label className="text-sm font-semibold">
+          Your email <span className="font-normal text-slate-500">(for the receipt)</span>
+          <input
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            autoComplete="email"
+            className={field}
+          />
+        </label>
+      </div>
+      <label className="block text-sm font-semibold">
+        A message for {name}{" "}
+        <span className="font-normal text-slate-500">(optional)</span>
+        <textarea name="message" maxLength={280} rows={2} className={field} />
+      </label>
+      {!verified && (
+        <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+          {name} isn’t verified yet. Your gift is held safely until SchoolBase checks who
+          they are, and refunded if they never are.
+        </p>
+      )}
+      <button disabled={pending} className={button}>
+        {pending ? "Opening Paystack…" : "Give with Paystack"}
+      </button>
+      <p className="text-xs text-slate-500">
+        You pay on Paystack’s secure page. The money goes to {name}’s bank account;
+        SchoolBase takes nothing.
+      </p>
       <Message result={result} />
     </form>
   )

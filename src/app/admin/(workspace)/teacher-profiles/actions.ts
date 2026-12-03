@@ -160,3 +160,49 @@ export async function decideVerification(
   revalidatePath("/admin/teacher-profiles")
   return null
 }
+
+/** Refunds are never automatic: an operator asks, with a reason, and is recorded. */
+export async function refundGift(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const id = String(form.get("id") || "")
+  const reason = String(form.get("reason") || "").trim()
+  if (!ID.test(id)) return "Reload and try again."
+  if (reason.length < 5 || reason.length > 500)
+    return "Enter a reason of 5–500 characters."
+  try {
+    await profileRequest(`/admin/gifts/${id}/refund`, {
+      method: "POST",
+      operator: await actingOperator(),
+      json: { reason },
+    })
+  } catch (error) {
+    return problem(error, "The refund couldn’t be started. Reload and try again.")
+  }
+  revalidatePath("/admin/teacher-profiles")
+  return null
+}
+
+/** A changed bank account was checked against the verified teacher: payouts may resume. */
+export async function releasePayout(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const id = String(form.get("teacher_id") || "")
+  const reason = String(form.get("reason") || "").trim()
+  if (!ID.test(id)) return "Reload and try again."
+  if (reason.length < 5 || reason.length > 500)
+    return "Say what you checked (5–500 characters)."
+  try {
+    await profileRequest(`/admin/payouts/${id}/release`, {
+      method: "POST",
+      operator: await actingOperator(),
+      json: { reason },
+    })
+  } catch (error) {
+    return problem(error, "That couldn’t be saved. Reload and try again.")
+  }
+  revalidatePath("/admin/teacher-profiles")
+  return null
+}

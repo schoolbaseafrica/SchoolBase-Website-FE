@@ -3,6 +3,8 @@
 import { useActionState } from "react"
 import {
   decideVerification,
+  refundGift,
+  releasePayout,
   resolveReport,
   retryEmail,
   setPostsPerDay,
@@ -246,5 +248,77 @@ export function RevokeVerificationForm({ teacherId }: { teacherId: string }) {
         </span>
       )}
     </form>
+  )
+}
+
+/** One reason box and a button, for money decisions that are recorded against the operator. */
+function ReasonForm({
+  action: run,
+  hidden,
+  placeholder,
+  label,
+  confirmText,
+}: {
+  action: (state: string | null, form: FormData) => Promise<string | null>
+  hidden: Record<string, string>
+  placeholder: string
+  label: string
+  confirmText?: string
+}) {
+  const [error, formAction, pending] = useActionState(run, null)
+  return (
+    <form
+      action={formAction}
+      onSubmit={(event) => {
+        if (confirmText && !confirm(confirmText)) event.preventDefault()
+      }}
+      className="flex flex-col gap-1"
+    >
+      {Object.entries(hidden).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <div className="flex gap-2">
+        <input
+          name="reason"
+          required
+          minLength={5}
+          maxLength={500}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          className={input}
+        />
+        <button disabled={pending} className={action}>
+          {label}
+        </button>
+      </div>
+      {error && (
+        <span role="alert" className="text-xs text-red-700">
+          {error}
+        </span>
+      )}
+    </form>
+  )
+}
+
+export function RefundGiftForm({ id, amount }: { id: string; amount: string }) {
+  return (
+    <ReasonForm
+      action={refundGift}
+      hidden={{ id }}
+      placeholder="Reason for the refund"
+      label="Refund"
+      confirmText={`Refund ${amount} to the supporter through Paystack? This can’t be undone.`}
+    />
+  )
+}
+
+export function ReleasePayoutForm({ teacherId }: { teacherId: string }) {
+  return (
+    <ReasonForm
+      action={releasePayout}
+      hidden={{ teacher_id: teacherId }}
+      placeholder="What you checked"
+      label="Release payouts"
+    />
   )
 }

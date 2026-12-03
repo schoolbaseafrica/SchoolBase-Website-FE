@@ -10,14 +10,18 @@ import {
   type Follower,
   type MyPost,
   type PostAllowance,
+  type Payout,
+  type ReceivedGift,
   type TeacherMe,
   type Verification,
+  naira,
 } from "@/lib/teacher-profile"
 import { signOutTeacher } from "../actions"
 import { CopyLink, PhotoEditor, ProfileEditor } from "./editor"
 import { DeletePostButton, PostComposer } from "./posts"
 import { ProfileDrawer } from "./drawer"
 import { VerificationPanel } from "./verification"
+import { PayoutPanel } from "./payout"
 import { PostBody } from "../../post-body"
 
 export const metadata: Metadata = {
@@ -39,24 +43,36 @@ export default async function TeacherDashboard() {
   let posts: MyPost[]
   let allowance: PostAllowance | null
   let verification: Verification | null
+  let payout: Payout | null
+  let banks: { name: string; code: string }[] | null
+  let gifts: { gifts: ReceivedGift[]; total_kobo: number } | null
   try {
-    ;[me, followers, posts, allowance, verification] = await Promise.all([
-      profileRequest<TeacherMe>("/me", { teacher: true }),
-      profileRequest<{ followers: Follower[]; awaiting_confirmation: number }>(
-        "/me/followers",
-        { teacher: true }
-      ),
-      // Posts failing to load must not take the rest of the dashboard down.
-      profileRequest<MyPost[]>("/me/posts", { teacher: true }).catch(
-        () => [] as MyPost[]
-      ),
-      profileRequest<PostAllowance>("/me/posts/allowance", { teacher: true }).catch(
-        () => null
-      ),
-      profileRequest<Verification>("/me/verification", { teacher: true }).catch(
-        () => null
-      ),
-    ])
+    ;[me, followers, posts, allowance, verification, payout, banks, gifts] =
+      await Promise.all([
+        profileRequest<TeacherMe>("/me", { teacher: true }),
+        profileRequest<{ followers: Follower[]; awaiting_confirmation: number }>(
+          "/me/followers",
+          { teacher: true }
+        ),
+        // Posts failing to load must not take the rest of the dashboard down.
+        profileRequest<MyPost[]>("/me/posts", { teacher: true }).catch(
+          () => [] as MyPost[]
+        ),
+        profileRequest<PostAllowance>("/me/posts/allowance", { teacher: true }).catch(
+          () => null
+        ),
+        profileRequest<Verification>("/me/verification", { teacher: true }).catch(
+          () => null
+        ),
+        profileRequest<Payout>("/me/payout", { teacher: true }).catch(() => null),
+        // Unavailable (no Paystack key yet) shows "not available yet" instead of the form.
+        profileRequest<{ name: string; code: string }[]>("/me/payout/banks", {
+          teacher: true,
+        }).catch(() => null),
+        profileRequest<{ gifts: ReceivedGift[]; total_kobo: number }>("/me/gifts", {
+          teacher: true,
+        }).catch(() => null),
+      ])
   } catch (error) {
     if (error instanceof ProfileRequestError && error.status === 401) redirect("/teacher")
     throw error
@@ -142,6 +158,48 @@ export default async function TeacherDashboard() {
               ))}
             </ul>
           )}
+        </section>
+      )}
+
+      {gifts && gifts.gifts.length > 0 && (
+        <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold">
+            Gifts{" "}
+            <span className="text-slate-500">({naira(gifts.total_kobo)} received)</span>
+          </h2>
+          {payout?.payouts !== "active" && (
+            <p className="mt-1 text-sm text-amber-800">
+              Held safely until{" "}
+              {payout?.held_because === "bank_changed"
+                ? "our team checks your new bank account"
+                : "you’re verified"}
+              . Open Profile &amp; sharing to see what’s needed.
+            </p>
+          )}
+          <ul className="mt-4 divide-y divide-slate-100">
+            {gifts.gifts.map((gift) => (
+              <li key={gift.id} className="py-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-semibold">
+                    {naira(gift.amount_kobo)}{" "}
+                    <span className="font-normal text-slate-600">
+                      from {gift.supporter_name ?? "a supporter"}
+                    </span>
+                  </span>
+                  <span className="text-sm text-slate-500">
+                    {when(gift.paid_at)}
+                    {gift.status === "refunded" && " · refunded"}
+                    {gift.status === "refund_pending" && " · being refunded"}
+                  </span>
+                </div>
+                {gift.message && (
+                  <p className="mt-1 whitespace-pre-line text-slate-700">
+                    “{gift.message}”
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -235,6 +293,13 @@ export default async function TeacherDashboard() {
         )}
 
         {me.handle && verification && <VerificationPanel verification={verification} />}
+        {me.handle && (
+          <PayoutPanel
+            payout={payout}
+            banks={banks}
+            verified={verification?.status === "verified"}
+          />
+        )}
 
         <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-bold">Your details</h2>

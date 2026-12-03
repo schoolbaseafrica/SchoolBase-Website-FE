@@ -12,7 +12,7 @@ import {
   type PublicPost,
   type PublicProfile,
 } from "@/lib/teacher-profile"
-import { FollowSection, ReportForm } from "../forms"
+import { FollowSection, ReportForm, SupportForm } from "../forms"
 import { PostBody } from "../../post-body"
 
 export const dynamic = "force-dynamic"
@@ -189,6 +189,20 @@ export default async function TeacherProfilePage({
         </p>
         <FollowSection handle={profile.handle} name={profile.full_name} viewer={viewer} />
       </section>
+
+      {profile.accepts_gifts && viewer !== "owner" && (
+        <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <h2 className="text-xl font-bold">Support {profile.full_name}</h2>
+          <p className="mt-1 text-slate-600">
+            Say thank you with a gift that goes straight to {profile.full_name}.
+          </p>
+          <SupportForm
+            handle={profile.handle}
+            name={profile.full_name}
+            verified={profile.verified}
+          />
+        </section>
+      )}
 
       {(page.posts.length > 0 || cursor) && (
         <section className="mt-6" aria-labelledby="updates">
