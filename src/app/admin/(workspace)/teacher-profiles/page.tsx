@@ -65,6 +65,7 @@ type GiftsOverview = {
     refund_requested_by: string | null
     refund_reason: string | null
     refund_error: string | null
+    refund_unknown_since: string | null
     teacher_id: string
     full_name: string | null
     handle: string | null
@@ -86,6 +87,7 @@ type GiftsOverview = {
     settlement_wanted: string
     settlement_error: string | null
   }[]
+  unresolved_pending: number
 }
 type Settings = {
   posts_per_day: number
@@ -313,6 +315,17 @@ export default async function Page({
             {giftsOverview.held_for_unverified.count > 0 &&
               `${giftsOverview.held_for_unverified.count} gift(s), ${naira(giftsOverview.held_for_unverified.total_kobo)}, held for teachers not yet verified. Refund only those whose teacher will not be verified.`}
           </p>
+          {giftsOverview.unresolved_pending > 0 && (
+            <p
+              role="alert"
+              className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            >
+              {giftsOverview.unresolved_pending} gift(s) started over an hour ago are
+              still unconfirmed: Paystack either hasn’t answered or its answer didn’t
+              match (see the backend logs for “does not match”). They are checked again
+              every few minutes.
+            </p>
+          )}
           {giftsOverview.not_synced.length > 0 && (
             <p
               role="alert"
@@ -369,7 +382,9 @@ export default async function Page({
                     {gift.status === "paid"
                       ? "paid"
                       : gift.status === "refund_pending"
-                        ? `refund requested by ${gift.refund_requested_by}`
+                        ? gift.refund_unknown_since
+                          ? `refund requested by ${gift.refund_requested_by}; Paystack’s answer was unclear, checking its records (no second refund until settled)`
+                          : `refund requested by ${gift.refund_requested_by}`
                         : gift.status === "refunded"
                           ? `refunded (${gift.refund_reason})`
                           : `refund failed: ${gift.refund_error}`}
