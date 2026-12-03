@@ -2,6 +2,7 @@
 
 import { useActionState } from "react"
 import {
+  decideVerification,
   resolveReport,
   retryEmail,
   setPostsPerDay,
@@ -177,6 +178,66 @@ export function TeacherPostLimitForm({
         />
         <button disabled={pending} className={action}>
           Set
+        </button>
+      </div>
+      {error && (
+        <span role="alert" className="text-xs text-red-700">
+          {error}
+        </span>
+      )}
+    </form>
+  )
+}
+
+/** Approve (optional note) or reject (reason the teacher sees) a verification request. */
+export function VerificationDecisionForm({ teacherId }: { teacherId: string }) {
+  const [error, formAction, pending] = useActionState(decideVerification, null)
+  return (
+    <form action={formAction} className="flex flex-col gap-1">
+      <input type="hidden" name="teacher_id" value={teacherId} />
+      <div className="flex flex-wrap gap-2">
+        <input
+          name="text"
+          maxLength={500}
+          placeholder="Reason (needed to reject; the teacher sees it)"
+          aria-label="Reason or note"
+          className={input}
+        />
+        <button name="decision" value="approve" disabled={pending} className={action}>
+          Approve
+        </button>
+        <button name="decision" value="reject" disabled={pending} className={action}>
+          Reject
+        </button>
+      </div>
+      {error && (
+        <span role="alert" className="text-xs text-red-700">
+          {error}
+        </span>
+      )}
+    </form>
+  )
+}
+
+/** Take back a verification granted in error; the teacher sees the reason and can apply again. */
+export function RevokeVerificationForm({ teacherId }: { teacherId: string }) {
+  const [error, formAction, pending] = useActionState(decideVerification, null)
+  return (
+    <form action={formAction} className="flex flex-col gap-1">
+      <input type="hidden" name="teacher_id" value={teacherId} />
+      <input type="hidden" name="decision" value="revoke" />
+      <div className="flex gap-2">
+        <input
+          name="text"
+          required
+          minLength={5}
+          maxLength={500}
+          placeholder="Reason"
+          aria-label="Reason for removing verification"
+          className={input}
+        />
+        <button disabled={pending} className={action}>
+          Unverify
         </button>
       </div>
       {error && (

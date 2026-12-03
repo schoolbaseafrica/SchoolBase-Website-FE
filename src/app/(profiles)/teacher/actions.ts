@@ -186,3 +186,20 @@ export async function deletePost(form: FormData) {
   }
   revalidatePath("/teacher/profile")
 }
+
+export async function submitVerification(): Promise<{
+  ok: boolean
+  message: string
+} | null> {
+  try {
+    await profileRequest("/me/verification/submit", { method: "POST", teacher: true })
+  } catch (error) {
+    if (error instanceof ProfileRequestError && error.status === 401) redirect("/teacher")
+    return {
+      ok: false,
+      message: problem(error, "That didn’t go through. Please try again."),
+    }
+  }
+  revalidatePath("/teacher/profile")
+  return { ok: true, message: "Sent" }
+}

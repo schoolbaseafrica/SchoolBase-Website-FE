@@ -26,18 +26,40 @@ export async function proxyImage(
   }
 }
 
-/** A teacher's image upload, passed on to the service, which checks the bytes again. */
-export async function forwardUpload(request: Request, path: string) {
+const DOCUMENT_TYPES = new Set([...TYPES, "application/pdf"])
+
+/**
+ * A teacher's upload, passed on to the service, which checks the bytes again. Photos by default;
+ * `document` accepts PDFs too, up to 5 MB (verification documents).
+ */
+export async function forwardUpload(
+  request: Request,
+  path: string,
+  { document = false }: { document?: boolean } = {}
+) {
   const type = request.headers.get("content-type") || ""
-  if (!TYPES.has(type))
-    return Response.json({ message: "Choose a JPEG, PNG or WebP image" }, { status: 400 })
+  const allowed = document ? DOCUMENT_TYPES : TYPES
+  const maxBytes = document ? 5 * 1024 * 1024 : MAX_BYTES
+  if (!allowed.has(type))
+    return Response.json(
+      {
+        message: document
+          ? "Choose a PDF, JPEG, PNG or WebP file"
+          : "Choose a JPEG, PNG or WebP image",
+      },
+      { status: 400 }
+    )
   const tooBig = Response.json(
-    { message: "The photo must be 2 MB or smaller" },
+    {
+      message: document
+        ? "The file must be 5 MB or smaller"
+        : "The photo must be 2 MB or smaller",
+    },
     { status: 400 }
   )
-  if (Number(request.headers.get("content-length") || 0) > MAX_BYTES) return tooBig
+  if (Number(request.headers.get("content-length") || 0) > maxBytes) return tooBig
   const body = await request.arrayBuffer()
-  if (body.byteLength > MAX_BYTES) return tooBig
+  if (body.byteLength > maxBytes) return tooBig
   try {
     const response = await profileFetch(path, {
       method: "PUT",

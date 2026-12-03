@@ -125,6 +125,11 @@ export default async function TeacherProfilePage({
             <h1 className="text-3xl font-bold break-words text-slate-950">
               {profile.full_name}
             </h1>
+            {profile.verified && (
+              <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-green-50 px-3 py-1 text-sm font-semibold text-green-800">
+                <span aria-hidden>✓</span> Verified teacher
+              </p>
+            )}
             {profile.current_school && (
               <p className="mt-1 text-lg text-slate-700">
                 Teaches at {profile.current_school}

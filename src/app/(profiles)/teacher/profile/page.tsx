@@ -11,11 +11,13 @@ import {
   type MyPost,
   type PostAllowance,
   type TeacherMe,
+  type Verification,
 } from "@/lib/teacher-profile"
 import { signOutTeacher } from "../actions"
 import { CopyLink, PhotoEditor, ProfileEditor } from "./editor"
 import { DeletePostButton, PostComposer } from "./posts"
 import { ProfileDrawer } from "./drawer"
+import { VerificationPanel } from "./verification"
 import { PostBody } from "../../post-body"
 
 export const metadata: Metadata = {
@@ -36,8 +38,9 @@ export default async function TeacherDashboard() {
   let followers: { followers: Follower[]; awaiting_confirmation: number }
   let posts: MyPost[]
   let allowance: PostAllowance | null
+  let verification: Verification | null
   try {
-    ;[me, followers, posts, allowance] = await Promise.all([
+    ;[me, followers, posts, allowance, verification] = await Promise.all([
       profileRequest<TeacherMe>("/me", { teacher: true }),
       profileRequest<{ followers: Follower[]; awaiting_confirmation: number }>(
         "/me/followers",
@@ -48,6 +51,9 @@ export default async function TeacherDashboard() {
         () => [] as MyPost[]
       ),
       profileRequest<PostAllowance>("/me/posts/allowance", { teacher: true }).catch(
+        () => null
+      ),
+      profileRequest<Verification>("/me/verification", { teacher: true }).catch(
         () => null
       ),
     ])
@@ -227,6 +233,8 @@ export default async function TeacherDashboard() {
             code appear here once your profile is saved.
           </p>
         )}
+
+        {me.handle && verification && <VerificationPanel verification={verification} />}
 
         <section className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-bold">Your details</h2>

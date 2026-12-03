@@ -134,3 +134,29 @@ export async function setTeacherPostLimit(
   revalidatePath("/admin/teacher-profiles")
   return null
 }
+
+/** Approve, reject or revoke a teacher's verification; every decision is recorded. */
+export async function decideVerification(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const teacherId = String(form.get("teacher_id") || "")
+  const decision = String(form.get("decision") || "")
+  const text = String(form.get("text") || "").trim()
+  if (!ID.test(teacherId) || !["approve", "reject", "revoke"].includes(decision))
+    return "Reload and try again."
+  if (decision !== "approve" && (text.length < 5 || text.length > 500))
+    return "Enter a reason of 5–500 characters. The teacher sees it."
+  if (text.length > 500) return "Keep the note under 500 characters."
+  try {
+    await profileRequest(`/admin/verifications/${teacherId}/${decision}`, {
+      method: "POST",
+      operator: await actingOperator(),
+      json: decision === "approve" ? { note: text || null } : { reason: text },
+    })
+  } catch (error) {
+    return problem(error, "That couldn’t be saved. Reload and try again.")
+  }
+  revalidatePath("/admin/teacher-profiles")
+  return null
+}

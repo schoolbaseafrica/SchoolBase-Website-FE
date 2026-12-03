@@ -7,7 +7,9 @@ import {
   PostsPerDayForm,
   ResolveForm,
   RetryEmailForm,
+  RevokeVerificationForm,
   TeacherPostLimitForm,
+  VerificationDecisionForm,
 } from "./forms"
 
 export const metadata: Metadata = {
@@ -27,6 +29,23 @@ type Profile = {
   follower_count: number
   open_reports: number
   posts_per_day: number | null
+  verification_status: "none" | "pending" | "verified" | "rejected"
+}
+type VerificationRequest = {
+  id: string
+  handle: string | null
+  full_name: string | null
+  email: string
+  current_school: string | null
+  past_schools: { school: string; start_year: number | null; end_year: number | null }[]
+  submitted_at: string
+  documents: {
+    id: string
+    kind: "identity" | "teaching"
+    content_type: string
+    size_bytes: number
+    available: boolean
+  }[]
 }
 type Settings = {
   posts_per_day: number
@@ -76,7 +95,13 @@ export default async function Page({
   let profiles: { profiles: Profile[]; total: number; page: number; page_size: number }
   let reports: Report[]
   let emails: Emails
-  // Optional: the rest of the tab still works if this can't be read.
+  // Optional: the rest of the tab still works if these can't be read.
+  const verifications = await profileRequest<VerificationRequest[]>(
+    "/admin/verifications",
+    {
+      operator: me.email,
+    }
+  ).catch(() => [] as VerificationRequest[])
   const settings = await profileRequest<Settings>("/admin/settings", {
     operator: me.email,
   }).catch(() => null)
@@ -156,6 +181,79 @@ export default async function Page({
           )}
           {canChange && <PostsPerDayForm current={settings.posts_per_day} />}
         </div>
+      )}
+
+      <h2 className="mt-8 text-xl font-bold">
+        Verification requests ({verifications.length})
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">
+        Check both documents match the teacher before approving; every teacher is checked
+        before any payout. If their school uses SchoolBase, also search that school’s
+        staff records. Opening a document is recorded.
+      </p>
+      {verifications.length === 0 ? (
+        <p className="mt-2 text-slate-600">No requests waiting.</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {verifications.map((request) => (
+            <li
+              key={request.id}
+              className="rounded-2xl border border-slate-200 bg-white p-4"
+            >
+              <p className="font-semibold">
+                {request.handle ? (
+                  <a
+                    href={`/profile/${request.handle}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-red-700 hover:underline"
+                  >
+                    {request.full_name}
+                  </a>
+                ) : (
+                  request.full_name
+                )}{" "}
+                <span className="text-sm font-normal text-slate-500">
+                  · {request.email} · sent {formatTime(request.submitted_at)}
+                </span>
+              </p>
+              <p className="mt-1 text-sm text-slate-700">
+                Teaches at {request.current_school ?? "—"}
+                {request.past_schools.length > 0 &&
+                  ` · before: ${request.past_schools.map((entry) => entry.school).join(", ")}`}
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-3 text-sm">
+                {request.documents.map((document) => (
+                  <li key={document.id}>
+                    {document.available && canChange ? (
+                      <a
+                        href={`/admin/teacher-profiles/documents/${request.id}/${document.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold text-red-700 hover:underline"
+                      >
+                        Open{" "}
+                        {document.kind === "identity" ? "identity" : "proof of teaching"}{" "}
+                        ({document.content_type === "application/pdf" ? "PDF" : "image"},{" "}
+                        {Math.max(1, Math.round(document.size_bytes / 1024))} KB)
+                      </a>
+                    ) : (
+                      <span className="text-slate-500">
+                        {document.kind === "identity" ? "Identity" : "Proof of teaching"}{" "}
+                        {document.available ? "(operators only)" : "(deleted)"}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {canChange && (
+                <div className="mt-3 max-w-xl">
+                  <VerificationDecisionForm teacherId={request.id} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
 
       <h2 className="mt-8 text-xl font-bold">Open reports ({reports.length})</h2>
@@ -277,6 +375,12 @@ export default async function Page({
                   ) : (
                     "Public"
                   )}
+                  {profile.verification_status === "verified" && (
+                    <div className="text-xs font-semibold text-green-800">✓ Verified</div>
+                  )}
+                  {profile.verification_status === "pending" && (
+                    <div className="text-xs text-blue-800">Verification requested</div>
+                  )}
                   {profile.posts_per_day !== null && (
                     <div className="text-xs text-slate-600">
                       {profile.posts_per_day === 0
@@ -293,6 +397,9 @@ export default async function Page({
                 {canChange && (
                   <td className="min-w-64 space-y-2 p-3">
                     <HideForm id={profile.id} hidden={Boolean(profile.hidden_at)} />
+                    {profile.verification_status === "verified" && (
+                      <RevokeVerificationForm teacherId={profile.id} />
+                    )}
                     {profile.handle && (
                       <TeacherPostLimitForm
                         id={profile.id}

@@ -33,6 +33,8 @@ export type PublicProfile = {
   past_schools: PastSchool[]
   has_photo: boolean
   photo_version: string | null
+  /** Checked by SchoolBase staff (identity and proof of teaching). */
+  verified: boolean
   follower_count: number
 }
 export type PublicPost = {
@@ -51,6 +53,19 @@ export type MyPost = PublicPost & {
   emails_waiting: number
 }
 export type PostAllowance = { per_day: number; used: number; remaining: number }
+export type Verification = {
+  status: "none" | "pending" | "verified" | "rejected"
+  submitted_at: string | null
+  decided_at: string | null
+  /** Why it was rejected or reset; shown to the teacher. */
+  note: string | null
+  documents: {
+    kind: "identity" | "teaching"
+    content_type: string
+    size_bytes: number
+    created_at: string
+  }[]
+}
 export type Follower = {
   name: string
   email: string
