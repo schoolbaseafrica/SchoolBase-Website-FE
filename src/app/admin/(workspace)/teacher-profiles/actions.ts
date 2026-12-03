@@ -62,3 +62,21 @@ export async function resolveReport(
   revalidatePath("/admin/teacher-profiles")
   return null
 }
+
+export async function retryEmail(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const id = String(form.get("id") || "")
+  if (!ID.test(id)) return "Reload and try again."
+  try {
+    await profileRequest(`/admin/emails/${id}/retry`, {
+      method: "POST",
+      operator: await actingOperator(),
+    })
+  } catch (error) {
+    return problem(error, "The email couldn’t be queued again. Reload and try again.")
+  }
+  revalidatePath("/admin/teacher-profiles")
+  return null
+}

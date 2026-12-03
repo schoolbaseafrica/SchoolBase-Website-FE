@@ -1,7 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
-import { resolveReport, setProfileHidden } from "./actions"
+import { resolveReport, retryEmail, setProfileHidden } from "./actions"
 
 const input =
   "min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-red-500"
@@ -56,6 +56,23 @@ export function ResolveForm({ id }: { id: string }) {
           Close report
         </button>
       </div>
+      {error && (
+        <span role="alert" className="text-xs text-red-700">
+          {error}
+        </span>
+      )}
+    </form>
+  )
+}
+
+export function RetryEmailForm({ id }: { id: string }) {
+  const [error, formAction, pending] = useActionState(retryEmail, null)
+  return (
+    <form action={formAction} className="mt-2 flex items-center gap-3">
+      <input type="hidden" name="id" value={id} />
+      <button disabled={pending} className={action}>
+        {pending ? "Queuing…" : "Send again"}
+      </button>
       {error && (
         <span role="alert" className="text-xs text-red-700">
           {error}

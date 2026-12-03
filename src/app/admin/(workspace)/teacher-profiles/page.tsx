@@ -2,7 +2,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { formatTime, platformRequest } from "@/lib/platform-admin"
 import { profileRequest } from "@/lib/teacher-profile"
-import { HideForm, ResolveForm } from "./forms"
+import { HideForm, ResolveForm, RetryEmailForm } from "./forms"
 
 export const metadata: Metadata = {
   title: "Teacher profiles",
@@ -20,6 +20,21 @@ type Profile = {
   hidden_reason: string | null
   follower_count: number
   open_reports: number
+}
+type Emails = {
+  waiting: number
+  oldest: string | null
+  stuck: boolean
+  last_error: string | null
+  failed: {
+    id: string
+    to_email: string
+    subject: string
+    attempts: number
+    failure_reason: string
+    failed_at: string
+    expired: boolean
+  }[]
 }
 type Report = {
   id: string
@@ -43,17 +58,20 @@ export default async function Page({
   const canChange = me.role === "operator" || me.role === "platform_admin"
   let profiles: { profiles: Profile[]; total: number; page: number; page_size: number }
   let reports: Report[]
+  let emails: Emails
   try {
-    ;[profiles, reports] = await Promise.all([
+    ;[profiles, reports, emails] = await Promise.all([
       profileRequest<typeof profiles>("/admin/profiles", {
         operator: me.email,
         query: { q, page },
       }),
       profileRequest<Report[]>("/admin/reports", { operator: me.email }),
+      profileRequest<Emails>("/admin/emails", { operator: me.email }),
     ])
   } catch {
     return <p role="alert">Teacher profiles could not be loaded. Reload and try again.</p>
   }
+  const stuckSince = emails.stuck ? emails.oldest : null
   const pages = Math.max(1, Math.ceil(profiles.total / profiles.page_size))
   const pageLink = (number: number) =>
     `/admin/teacher-profiles?${new URLSearchParams({ ...(q ? { q } : {}), page: String(number) })}`
@@ -65,6 +83,40 @@ export default async function Page({
         Free public pages at schoolbase.africa/profile. Hide a profile that’s fake or
         breaks the rules; the teacher still sees it, marked hidden.
       </p>
+
+      {(stuckSince || emails.failed.length > 0) && (
+        <div className="mt-8 rounded-2xl border border-amber-300 bg-amber-50 p-5">
+          <h2 className="text-xl font-bold text-amber-950">Emails need attention</h2>
+          {stuckSince && (
+            <p className="mt-2 text-amber-950">
+              {emails.waiting} email(s) waiting to be sent, the oldest since{" "}
+              {formatTime(stuckSince)}. They are retried automatically for three days.
+              {emails.last_error && <> Last error: {emails.last_error}</>}
+            </p>
+          )}
+          {emails.failed.length > 0 && (
+            <ul className="mt-3 space-y-3">
+              {emails.failed.map((email) => (
+                <li key={email.id} className="rounded-xl bg-white p-3 text-sm">
+                  <p className="font-semibold">
+                    {email.subject} → {email.to_email}
+                  </p>
+                  <p className="text-slate-600">
+                    Failed {formatTime(email.failed_at)}: {email.failure_reason}
+                  </p>
+                  {canChange && !email.expired && <RetryEmailForm id={email.id} />}
+                  {email.expired && (
+                    <p className="text-xs text-slate-500">
+                      No longer useful (an expired code or link), so it can’t be sent
+                      again.
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <h2 className="mt-8 text-xl font-bold">Open reports ({reports.length})</h2>
       {reports.length === 0 ? (
