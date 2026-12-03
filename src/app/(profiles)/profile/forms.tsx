@@ -91,6 +91,48 @@ export function FollowForm({ handle }: { handle: string }) {
   )
 }
 
+/**
+ * The follow box. A visitor who already follows (from this browser) or the teacher themself sees a
+ * note instead of the form; someone else on a shared device can still follow with their email.
+ */
+export function FollowSection({
+  handle,
+  name,
+  viewer,
+}: {
+  handle: string
+  name: string
+  viewer: "owner" | "following" | "visitor"
+}) {
+  const [showForm, setShowForm] = useState(false)
+  if (viewer === "owner")
+    return (
+      <div role="status" className="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-slate-700">
+        This is your page. Visitors see a Follow form here.{" "}
+        <a href="/teacher/profile" className="font-semibold text-red-700 hover:underline">
+          Edit your profile →
+        </a>
+      </div>
+    )
+  if (viewer === "following" && !showForm)
+    return (
+      <div role="status" className="mt-5 rounded-xl bg-green-50 px-4 py-3 text-green-800">
+        <p>
+          <strong>You’re following {name}.</strong> We’ll email you when they share
+          something. To stop, use the unsubscribe link in any of those emails.
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowForm(true)}
+          className="mt-2 text-sm text-green-900 underline"
+        >
+          Follow with a different email
+        </button>
+      </div>
+    )
+  return <FollowForm handle={handle} />
+}
+
 export function ReportForm({ handle }: { handle: string }) {
   const [open, setOpen] = useState(false)
   const [result, action, pending] = useActionState(reportProfile, null)

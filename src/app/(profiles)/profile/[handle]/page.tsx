@@ -2,13 +2,16 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { cache } from "react"
+import { cookies } from "next/headers"
 import {
   ProfileRequestError,
+  followedHandles,
   profileRequest,
+  teacherCookie,
   yearsText,
   type PublicProfile,
 } from "@/lib/teacher-profile"
-import { FollowForm, ReportForm } from "../forms"
+import { FollowSection, ReportForm } from "../forms"
 
 export const dynamic = "force-dynamic"
 
@@ -40,6 +43,25 @@ export async function generateMetadata({
   }
 }
 
+/**
+ * The teacher looking at their own page; someone following, either a signed-in teacher whose
+ * verified email follows or a browser that confirmed a follow; or anyone else.
+ */
+async function whoIsViewing(handle: string) {
+  if ((await cookies()).has(teacherCookie)) {
+    // A failed or expired session just means "not signed in"; the page still shows.
+    const relation = await profileRequest<{ owner: boolean; following: boolean }>(
+      `/me/relation/${handle}`,
+      { teacher: true }
+    ).catch(() => null)
+    if (relation?.owner) return "owner" as const
+    if (relation?.following) return "following" as const
+  }
+  return (await followedHandles()).includes(handle)
+    ? ("following" as const)
+    : ("visitor" as const)
+}
+
 function initials(name: string) {
   return name
     .split(" ")
@@ -57,6 +79,7 @@ export default async function TeacherProfilePage({
   const { handle } = await params
   const profile = await load(handle)
   if (!profile) notFound()
+  const viewer = await whoIsViewing(profile.handle)
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -138,22 +161,24 @@ export default async function TeacherProfilePage({
           Get an email whenever {profile.full_name} shares something. Unsubscribe at any
           time.
         </p>
-        <FollowForm handle={profile.handle} />
+        <FollowSection handle={profile.handle} name={profile.full_name} viewer={viewer} />
       </section>
 
-      <div className="mt-6 flex flex-col items-center gap-3 text-center text-sm text-slate-500">
-        <ReportForm handle={profile.handle} />
-        <p>
-          Made with{" "}
-          <Link href="/" className="font-semibold text-red-700 hover:underline">
-            SchoolBase
-          </Link>{" "}
-          · Are you a teacher?{" "}
-          <Link href="/teacher" className="font-semibold text-red-700 hover:underline">
-            Create your free profile
-          </Link>
-        </p>
-      </div>
+      {viewer !== "owner" && (
+        <div className="mt-6 flex flex-col items-center gap-3 text-center text-sm text-slate-500">
+          <ReportForm handle={profile.handle} />
+          <p>
+            Made with{" "}
+            <Link href="/" className="font-semibold text-red-700 hover:underline">
+              SchoolBase
+            </Link>{" "}
+            · Are you a teacher?{" "}
+            <Link href="/teacher" className="font-semibold text-red-700 hover:underline">
+              Create your free profile
+            </Link>
+          </p>
+        </div>
+      )}
     </div>
   )
 }

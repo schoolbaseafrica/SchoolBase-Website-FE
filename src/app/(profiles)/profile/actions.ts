@@ -1,6 +1,10 @@
 "use server"
 
-import { ProfileRequestError, profileRequest } from "@/lib/teacher-profile"
+import {
+  ProfileRequestError,
+  profileRequest,
+  rememberFollowing,
+} from "@/lib/teacher-profile"
 
 export type FormResult = { ok: boolean; message: string } | null
 
@@ -76,6 +80,7 @@ export async function confirmFollow(
         json: { token: String(form.get("token") || "") },
       }
     )
+    await rememberFollowing(result.handle, true)
     return { ok: true, message: `${result.full_name}|${result.handle}` }
   } catch (error) {
     return {
@@ -90,13 +95,17 @@ export async function unsubscribe(
   form: FormData
 ): Promise<FormResult> {
   try {
-    const result = await profileRequest<{ full_name: string }>("/followers/unsubscribe", {
-      method: "POST",
-      json: {
-        follower: String(form.get("follower") || ""),
-        signature: String(form.get("signature") || ""),
-      },
-    })
+    const result = await profileRequest<{ full_name: string; handle?: string }>(
+      "/followers/unsubscribe",
+      {
+        method: "POST",
+        json: {
+          follower: String(form.get("follower") || ""),
+          signature: String(form.get("signature") || ""),
+        },
+      }
+    )
+    if (result.handle) await rememberFollowing(result.handle, false)
     return {
       ok: true,
       message: `You won’t get any more emails about ${result.full_name}.`,

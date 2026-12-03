@@ -162,3 +162,35 @@ export function yearsText(start: number | null, end: number | null) {
   if (end) return `until ${end}`
   return ""
 }
+
+/**
+ * Profiles this browser has confirmed following. Only for display (show "You're following"
+ * instead of the form); the service's follower list is the record. Handles only, nothing personal.
+ */
+export const followingCookie = "sb_following"
+const FOLLOWING_MAX = 50
+const HANDLE = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
+export async function followedHandles() {
+  const raw = (await cookies()).get(followingCookie)?.value || ""
+  return raw.split(".").filter((handle) => HANDLE.test(handle) && handle.length <= 60)
+}
+
+/** Only from a server action or route handler, where cookies can be written. */
+export async function rememberFollowing(handle: string, following: boolean) {
+  if (!HANDLE.test(handle)) return
+  const rest = (await followedHandles()).filter((entry) => entry !== handle)
+  const next = following ? [handle, ...rest].slice(0, FOLLOWING_MAX) : rest
+  const store = await cookies()
+  if (!next.length) {
+    store.delete(followingCookie)
+    return
+  }
+  store.set(followingCookie, next.join("."), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 400 * 24 * 60 * 60,
+  })
+}
