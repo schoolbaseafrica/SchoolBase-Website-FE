@@ -375,3 +375,55 @@ export function SupportForm({
     </form>
   )
 }
+
+/**
+ * The Support box stays closed until asked for: a button, then the form. Most visitors come to
+ * read and follow; the form shouldn't push the teacher's posts down for everyone.
+ */
+export function SupportSection({
+  handle,
+  name,
+  verified,
+}: {
+  handle: string
+  name: string
+  verified: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  if (!open)
+    return (
+      <div className="mt-6 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          className="rounded-full border-2 border-red-600 bg-white px-6 py-3 font-semibold text-red-700 shadow-sm hover:bg-red-50"
+        >
+          <span aria-hidden>♥</span> Support {name}
+        </button>
+      </div>
+    )
+  return (
+    <section
+      aria-labelledby="support-heading"
+      className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+    >
+      <div className="flex items-start justify-between gap-4">
+        <h2 id="support-heading" className="text-xl font-bold">
+          Support {name}
+        </h2>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="text-sm text-slate-500 underline"
+        >
+          Close
+        </button>
+      </div>
+      <p className="mt-1 text-slate-600">
+        Say thank you with a gift that goes straight to {name}.
+      </p>
+      <SupportForm handle={handle} name={name} verified={verified} />
+    </section>
+  )
+}
