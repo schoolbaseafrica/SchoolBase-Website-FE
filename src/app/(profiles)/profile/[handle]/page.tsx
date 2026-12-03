@@ -12,7 +12,7 @@ import {
   type PublicPost,
   type PublicProfile,
 } from "@/lib/teacher-profile"
-import { FollowSection, ReportForm, SupportSection } from "../forms"
+import { FollowSection, ReportForm, SupportButton } from "../forms"
 import { PostBody } from "../../post-body"
 
 export const dynamic = "force-dynamic"
@@ -191,7 +191,7 @@ export default async function TeacherProfilePage({
       </section>
 
       {profile.accepts_gifts && viewer !== "owner" && (
-        <SupportSection
+        <SupportButton
           handle={profile.handle}
           name={profile.full_name}
           verified={profile.verified}

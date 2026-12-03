@@ -1,6 +1,7 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState, useRef, useState, useSyncExternalStore } from "react"
+import { createPortal } from "react-dom"
 import {
   confirmFollow,
   followTeacher,
@@ -376,11 +377,13 @@ export function SupportForm({
   )
 }
 
+const noSubscribe = () => () => {}
+
 /**
- * The Support box stays closed until asked for: a button, then the form. Most visitors come to
- * read and follow; the form shouldn't push the teacher's posts down for everyone.
+ * Support sits in the page header, opposite the logo: always in view, out of the way of the
+ * teacher's posts. It opens the gift form in a dialog (Escape or a click outside closes it).
  */
-export function SupportSection({
+export function SupportButton({
   handle,
   name,
   verified,
@@ -389,41 +392,56 @@ export function SupportSection({
   name: string
   verified: boolean
 }) {
-  const [open, setOpen] = useState(false)
-  if (!open)
-    return (
-      <div className="mt-6 flex justify-center">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={false}
-          className="rounded-full border-2 border-red-600 bg-white px-6 py-3 font-semibold text-red-700 shadow-sm hover:bg-red-50"
-        >
-          <span aria-hidden>♥</span> Support {name}
-        </button>
-      </div>
-    )
+  const dialog = useRef<HTMLDialogElement>(null)
+  // The header slot exists only in the browser; on the server (and first paint) this is null.
+  const slot = useSyncExternalStore(
+    noSubscribe,
+    () => document.getElementById("header-actions"),
+    () => null
+  )
+  const first = name.split(" ")[0]
   return (
-    <section
-      aria-labelledby="support-heading"
-      className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <h2 id="support-heading" className="text-xl font-bold">
-          Support {name}
-        </h2>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="text-sm text-slate-500 underline"
-        >
-          Close
-        </button>
-      </div>
-      <p className="mt-1 text-slate-600">
-        Say thank you with a gift that goes straight to {name}.
-      </p>
-      <SupportForm handle={handle} name={name} verified={verified} />
-    </section>
+    <>
+      {slot &&
+        createPortal(
+          <button
+            type="button"
+            onClick={() => dialog.current?.showModal()}
+            aria-haspopup="dialog"
+            className="rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700"
+          >
+            <span aria-hidden>♥</span> Support
+            <span className="hidden sm:inline"> {first}</span>
+          </button>,
+          slot
+        )}
+      <dialog
+        ref={dialog}
+        aria-labelledby="support-heading"
+        onClick={(event) => {
+          if (event.target === dialog.current) dialog.current.close()
+        }}
+        className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl bg-white p-0 shadow-2xl backdrop:bg-slate-900/40"
+      >
+        <div className="p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <h2 id="support-heading" className="text-xl font-bold">
+              Support {name}
+            </h2>
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="rounded-full border border-slate-300 px-3 py-1 text-sm font-semibold hover:bg-slate-50"
+            >
+              Close
+            </button>
+          </div>
+          <p className="mt-1 text-slate-600">
+            Say thank you with a gift that goes straight to {name}.
+          </p>
+          <SupportForm handle={handle} name={name} verified={verified} />
+        </div>
+      </dialog>
+    </>
   )
 }

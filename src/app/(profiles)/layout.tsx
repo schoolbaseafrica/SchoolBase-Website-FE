@@ -18,10 +18,12 @@ export default function ProfilesLayout({ children }: { children: React.ReactNode
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-3xl items-center px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <Link href="/" aria-label="SchoolBase home">
             <Logo />
           </Link>
+          {/* A page can put its own action here (a teacher's page: the Support button). */}
+          <div id="header-actions" className="flex items-center" />
         </div>
       </header>
       <main className="flex-1">{children}</main>
