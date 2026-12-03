@@ -2,7 +2,13 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { formatTime, platformRequest } from "@/lib/platform-admin"
 import { profileRequest } from "@/lib/teacher-profile"
-import { HideForm, ResolveForm, RetryEmailForm } from "./forms"
+import {
+  HideForm,
+  PostsPerDayForm,
+  ResolveForm,
+  RetryEmailForm,
+  TeacherPostLimitForm,
+} from "./forms"
 
 export const metadata: Metadata = {
   title: "Teacher profiles",
@@ -20,6 +26,12 @@ type Profile = {
   hidden_reason: string | null
   follower_count: number
   open_reports: number
+  posts_per_day: number | null
+}
+type Settings = {
+  posts_per_day: number
+  updated_at: string
+  updated_by: string | null
 }
 type Emails = {
   waiting: number
@@ -44,6 +56,11 @@ type Report = {
   handle: string | null
   full_name: string | null
   hidden_at: string | null
+  post_id: string | null
+  post_body: string | null
+  post_created_at: string | null
+  post_hidden_at: string | null
+  post_deleted: boolean | null
 }
 
 export default async function Page({
@@ -59,6 +76,10 @@ export default async function Page({
   let profiles: { profiles: Profile[]; total: number; page: number; page_size: number }
   let reports: Report[]
   let emails: Emails
+  // Optional: the rest of the tab still works if this can't be read.
+  const settings = await profileRequest<Settings>("/admin/settings", {
+    operator: me.email,
+  }).catch(() => null)
   try {
     ;[profiles, reports, emails] = await Promise.all([
       profileRequest<typeof profiles>("/admin/profiles", {
@@ -118,6 +139,25 @@ export default async function Page({
         </div>
       )}
 
+      {settings && (
+        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-5">
+          <h2 className="text-xl font-bold">Posting limit</h2>
+          <p className="mt-1 text-slate-600">
+            {settings.posts_per_day === 0
+              ? "Posting is paused for every teacher."
+              : `Each teacher can post up to ${settings.posts_per_day} time${settings.posts_per_day === 1 ? "" : "s"} a day.`}{" "}
+            Every post is emailed to all of that teacher’s followers, so lower this to
+            send fewer emails. A teacher’s own limit (in the table below) overrides it.
+          </p>
+          {settings.updated_by && (
+            <p className="mt-1 text-xs text-slate-500">
+              Last changed by {settings.updated_by}, {formatTime(settings.updated_at)}
+            </p>
+          )}
+          {canChange && <PostsPerDayForm current={settings.posts_per_day} />}
+        </div>
+      )}
+
       <h2 className="mt-8 text-xl font-bold">Open reports ({reports.length})</h2>
       {reports.length === 0 ? (
         <p className="mt-2 text-slate-600">No open reports.</p>
@@ -145,9 +185,29 @@ export default async function Page({
                 {report.hidden_at && " (hidden)"}
                 {report.reporter_email && ` · from ${report.reporter_email}`}
               </p>
+              {report.post_id && (
+                <blockquote className="mt-2 border-l-4 border-slate-200 pl-3 text-sm text-slate-700">
+                  <p className="text-xs font-semibold text-slate-500">
+                    About a post from {formatTime(report.post_created_at)}
+                    {report.post_deleted
+                      ? " (deleted by the teacher)"
+                      : report.post_hidden_at
+                        ? " (hidden)"
+                        : ""}
+                  </p>
+                  <p className="mt-1 whitespace-pre-line">{report.post_body}</p>
+                </blockquote>
+              )}
               <p className="mt-2 whitespace-pre-line">{report.reason}</p>
               {canChange && (
-                <div className="mt-3 max-w-xl">
+                <div className="mt-3 flex max-w-xl flex-col gap-2">
+                  {report.post_id && !report.post_deleted && (
+                    <HideForm
+                      id={report.post_id}
+                      hidden={Boolean(report.post_hidden_at)}
+                      kind="post"
+                    />
+                  )}
                   <ResolveForm id={report.id} />
                 </div>
               )}
@@ -217,6 +277,13 @@ export default async function Page({
                   ) : (
                     "Public"
                   )}
+                  {profile.posts_per_day !== null && (
+                    <div className="text-xs text-slate-600">
+                      {profile.posts_per_day === 0
+                        ? "Posting stopped"
+                        : `Own limit: ${profile.posts_per_day} posts a day`}
+                    </div>
+                  )}
                   {profile.open_reports > 0 && (
                     <div className="text-xs text-red-700">
                       {profile.open_reports} open report(s)
@@ -224,8 +291,14 @@ export default async function Page({
                   )}
                 </td>
                 {canChange && (
-                  <td className="min-w-64 p-3">
+                  <td className="min-w-64 space-y-2 p-3">
                     <HideForm id={profile.id} hidden={Boolean(profile.hidden_at)} />
+                    {profile.handle && (
+                      <TeacherPostLimitForm
+                        id={profile.id}
+                        current={profile.posts_per_day}
+                      />
+                    )}
                   </td>
                 )}
               </tr>

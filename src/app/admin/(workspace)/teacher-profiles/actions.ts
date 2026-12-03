@@ -26,17 +26,18 @@ export async function setProfileHidden(
 ): Promise<string | null> {
   const id = String(form.get("id") || "")
   const hide = form.get("hide") === "true"
+  const kind = form.get("kind") === "post" ? "posts" : "profiles"
   const reason = String(form.get("reason") || "").trim()
   if (!ID.test(id) || reason.length < 5 || reason.length > 500)
     return "Enter a reason of 5–500 characters."
   try {
-    await profileRequest(`/admin/profiles/${id}/${hide ? "hide" : "unhide"}`, {
+    await profileRequest(`/admin/${kind}/${id}/${hide ? "hide" : "unhide"}`, {
       method: "POST",
       operator: await actingOperator(),
       json: { reason },
     })
   } catch (error) {
-    return problem(error, "The profile couldn’t be changed. Reload and try again.")
+    return problem(error, "That couldn’t be changed. Reload and try again.")
   }
   revalidatePath("/admin/teacher-profiles")
   return null
@@ -76,6 +77,59 @@ export async function retryEmail(
     })
   } catch (error) {
     return problem(error, "The email couldn’t be queued again. Reload and try again.")
+  }
+  revalidatePath("/admin/teacher-profiles")
+  return null
+}
+
+/** "" means "use the setting for everyone" (teacher limits only). */
+function limitValue(raw: FormDataEntryValue | null, allowDefault: boolean) {
+  const text = String(raw ?? "").trim()
+  if (allowDefault && text === "") return { value: null }
+  if (!/^\d{1,2}$/.test(text) || Number(text) > 20) return null
+  return { value: Number(text) }
+}
+
+export async function setPostsPerDay(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const limit = limitValue(form.get("posts_per_day"), false)
+  const reason = String(form.get("reason") || "").trim()
+  if (!limit) return "Enter a number from 0 to 20."
+  if (reason.length < 5 || reason.length > 500)
+    return "Enter a reason of 5–500 characters."
+  try {
+    await profileRequest("/admin/settings/posts-per-day", {
+      method: "POST",
+      operator: await actingOperator(),
+      json: { posts_per_day: limit.value, reason },
+    })
+  } catch (error) {
+    return problem(error, "The limit couldn’t be changed. Reload and try again.")
+  }
+  revalidatePath("/admin/teacher-profiles")
+  return null
+}
+
+export async function setTeacherPostLimit(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const id = String(form.get("id") || "")
+  const limit = limitValue(form.get("posts_per_day"), true)
+  const reason = String(form.get("reason") || "").trim()
+  if (!ID.test(id) || !limit) return "Choose a limit."
+  if (reason.length < 5 || reason.length > 500)
+    return "Enter a reason of 5–500 characters."
+  try {
+    await profileRequest(`/admin/profiles/${id}/post-limit`, {
+      method: "POST",
+      operator: await actingOperator(),
+      json: { posts_per_day: limit.value, reason },
+    })
+  } catch (error) {
+    return problem(error, "The limit couldn’t be changed. Reload and try again.")
   }
   revalidatePath("/admin/teacher-profiles")
   return null

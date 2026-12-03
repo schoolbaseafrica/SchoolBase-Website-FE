@@ -8,10 +8,13 @@ import {
   profileUrl,
   yearsText,
   type Follower,
+  type MyPost,
+  type PostAllowance,
   type TeacherMe,
 } from "@/lib/teacher-profile"
 import { signOutTeacher } from "../actions"
 import { CopyLink, PhotoEditor, ProfileEditor } from "./editor"
+import { DeletePostButton, PostComposer } from "./posts"
 
 export const metadata: Metadata = {
   title: "Your teacher profile · SchoolBase",
@@ -29,12 +32,21 @@ function when(value: string) {
 export default async function TeacherDashboard() {
   let me: TeacherMe
   let followers: { followers: Follower[]; awaiting_confirmation: number }
+  let posts: MyPost[]
+  let allowance: PostAllowance | null
   try {
-    ;[me, followers] = await Promise.all([
+    ;[me, followers, posts, allowance] = await Promise.all([
       profileRequest<TeacherMe>("/me", { teacher: true }),
       profileRequest<{ followers: Follower[]; awaiting_confirmation: number }>(
         "/me/followers",
         { teacher: true }
+      ),
+      // Posts failing to load must not take the rest of the dashboard down.
+      profileRequest<MyPost[]>("/me/posts", { teacher: true }).catch(
+        () => [] as MyPost[]
+      ),
+      profileRequest<PostAllowance>("/me/posts/allowance", { teacher: true }).catch(
+        () => null
       ),
     ])
   } catch (error) {
@@ -99,6 +111,53 @@ export default async function TeacherDashboard() {
           Fill in your name and current school below and save. Your page address and QR
           code appear once your profile is saved.
         </p>
+      )}
+
+      {me.handle && !me.hidden_at && (
+        <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-xl font-bold">Posts</h2>
+          {allowance?.per_day === 0 ? (
+            <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-amber-900">
+              Posting is paused for your page by SchoolBase.
+            </p>
+          ) : (
+            <PostComposer
+              followerCount={followers.followers.length}
+              allowance={allowance}
+            />
+          )}
+          {posts.length > 0 && (
+            <ul className="mt-6 divide-y divide-slate-100 border-t border-slate-100">
+              {posts.map((post) => (
+                <li key={post.id} className="py-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-slate-500">
+                    <span>{when(post.created_at)}</span>
+                    <DeletePostButton id={post.id} />
+                  </div>
+                  {post.hidden_at && (
+                    <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                      Hidden by SchoolBase: {post.hidden_reason}
+                    </p>
+                  )}
+                  <p className="mt-2 whitespace-pre-line text-slate-800">{post.body}</p>
+                  {post.has_photo && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/teacher/posts/${post.id}/photo`}
+                      alt="Photo in this post"
+                      className="mt-3 max-h-64 rounded-xl object-cover"
+                    />
+                  )}
+                  <p className="mt-2 text-sm text-slate-500">
+                    {post.like_count === 1 ? "1 like" : `${post.like_count} likes`}
+                    {post.emails_sent + post.emails_waiting > 0 &&
+                      ` · Emailed to ${post.emails_sent}${post.emails_waiting ? `, ${post.emails_waiting} still sending` : ""}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">

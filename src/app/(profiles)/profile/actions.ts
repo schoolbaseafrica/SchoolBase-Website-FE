@@ -57,6 +57,7 @@ export async function reportProfile(
       json: {
         reason: String(form.get("reason") || ""),
         email: String(form.get("email") || ""),
+        post_id: String(form.get("post_id") || "") || null,
       },
     })
   } catch (error) {
@@ -110,6 +111,30 @@ export async function unsubscribe(
       ok: true,
       message: `You won’t get any more emails about ${result.full_name}.`,
     }
+  } catch (error) {
+    return {
+      ok: false,
+      message: problem(error, "This link didn’t work. Please try again."),
+    }
+  }
+}
+
+export async function likePost(_state: FormResult, form: FormData): Promise<FormResult> {
+  const post = String(form.get("post") || "")
+  if (!/^[0-9a-f-]{36}$/.test(post))
+    return { ok: false, message: "This link is not valid." }
+  try {
+    const result = await profileRequest<{ full_name: string; handle: string }>(
+      `/posts/${post}/like`,
+      {
+        method: "POST",
+        json: {
+          follower: String(form.get("follower") || ""),
+          signature: String(form.get("signature") || ""),
+        },
+      }
+    )
+    return { ok: true, message: `${result.full_name}|${result.handle}|${post}` }
   } catch (error) {
     return {
       ok: false,

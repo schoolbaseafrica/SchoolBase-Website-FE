@@ -1,7 +1,13 @@
 "use client"
 
 import { useActionState, useState } from "react"
-import { confirmFollow, followTeacher, reportProfile, unsubscribe } from "./actions"
+import {
+  confirmFollow,
+  followTeacher,
+  likePost,
+  reportProfile,
+  unsubscribe,
+} from "./actions"
 
 export const field =
   "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-red-500"
@@ -133,7 +139,7 @@ export function FollowSection({
   return <FollowForm handle={handle} />
 }
 
-export function ReportForm({ handle }: { handle: string }) {
+export function ReportForm({ handle, postId }: { handle: string; postId?: string }) {
   const [open, setOpen] = useState(false)
   const [result, action, pending] = useActionState(reportProfile, null)
   if (result?.ok) return <Message result={result} />
@@ -144,7 +150,7 @@ export function ReportForm({ handle }: { handle: string }) {
         onClick={() => setOpen(true)}
         className="underline hover:text-slate-700"
       >
-        Report this profile
+        {postId ? "Report this post" : "Report this profile"}
       </button>
     )
   return (
@@ -153,8 +159,9 @@ export function ReportForm({ handle }: { handle: string }) {
       className="w-full max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-left"
     >
       <input type="hidden" name="handle" value={handle} />
+      {postId && <input type="hidden" name="post_id" value={postId} />}
       <label className="block text-sm font-semibold text-slate-800">
-        What’s wrong with this profile?
+        {postId ? "What’s wrong with this post?" : "What’s wrong with this profile?"}
         <textarea
           name="reason"
           required
@@ -233,6 +240,45 @@ export function UnsubscribeForm({
       <input type="hidden" name="signature" value={signature} />
       <button disabled={pending} className={button}>
         {pending ? "Unsubscribing…" : "Unsubscribe"}
+      </button>
+      <Message result={result} />
+    </form>
+  )
+}
+
+export function LikeForm({
+  post,
+  follower,
+  signature,
+}: {
+  post: string
+  follower: string
+  signature: string
+}) {
+  const [result, action, pending] = useActionState(likePost, null)
+  if (result?.ok) {
+    const [name, handle, postId] = result.message.split("|")
+    return (
+      <div role="status">
+        <p className="text-lg text-slate-800">
+          You liked <strong>{name}</strong>’s post. Thank you for the encouragement!
+        </p>
+        <a
+          href={`/profile/${handle}#post-${postId}`}
+          className="mt-4 inline-block font-semibold text-red-700 hover:underline"
+        >
+          See it on {name}’s page →
+        </a>
+      </div>
+    )
+  }
+  return (
+    <form action={action}>
+      <input type="hidden" name="post" value={post} />
+      <input type="hidden" name="follower" value={follower} />
+      <input type="hidden" name="signature" value={signature} />
+      <button disabled={pending} className={button}>
+        {pending ? "Liking…" : "Like this post"}
       </button>
       <Message result={result} />
     </form>

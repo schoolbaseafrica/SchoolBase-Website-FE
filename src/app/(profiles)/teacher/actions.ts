@@ -139,3 +139,47 @@ export async function removePhoto() {
   }
   revalidatePath("/teacher/profile")
 }
+
+export async function publishPost(
+  _state: { ok: boolean; message: string } | null,
+  form: FormData
+): Promise<{ ok: boolean; message: string } | null> {
+  let emailed = 0
+  try {
+    const result = await profileRequest<{ emailed: number }>("/me/posts", {
+      method: "POST",
+      teacher: true,
+      json: {
+        body: String(form.get("body") || ""),
+        photo_id: String(form.get("photo_id") || "") || null,
+      },
+    })
+    emailed = result.emailed
+  } catch (error) {
+    if (error instanceof ProfileRequestError && error.status === 401) redirect("/teacher")
+    return {
+      ok: false,
+      message: problem(error, "Your post couldn’t be published. Please try again."),
+    }
+  }
+  revalidatePath("/teacher/profile")
+  return {
+    ok: true,
+    message:
+      emailed === 0
+        ? "Posted. It’s on your page; you have no followers to email yet."
+        : `Posted. We’re emailing it to your ${emailed === 1 ? "follower" : `${emailed} followers`}.`,
+  }
+}
+
+export async function deletePost(form: FormData) {
+  const id = String(form.get("id") || "")
+  if (!/^[0-9a-f-]{36}$/.test(id)) return
+  try {
+    await profileRequest(`/me/posts/${id}`, { method: "DELETE", teacher: true })
+  } catch (error) {
+    if (error instanceof ProfileRequestError && error.status === 401) redirect("/teacher")
+    /* Already gone: the refreshed list shows it. */
+  }
+  revalidatePath("/teacher/profile")
+}

@@ -35,6 +35,20 @@ export type PublicProfile = {
   photo_version: string | null
   follower_count: number
 }
+export type PublicPost = {
+  id: string
+  body: string
+  created_at: string
+  has_photo: boolean
+  like_count: number
+}
+export type MyPost = PublicPost & {
+  hidden_at: string | null
+  hidden_reason: string | null
+  emails_sent: number
+  emails_waiting: number
+}
+export type PostAllowance = { per_day: number; used: number; remaining: number }
 export type Follower = {
   name: string
   email: string

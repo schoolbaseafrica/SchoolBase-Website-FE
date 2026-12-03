@@ -9,6 +9,7 @@ import {
   profileRequest,
   teacherCookie,
   yearsText,
+  type PublicPost,
   type PublicProfile,
 } from "@/lib/teacher-profile"
 import { FollowSection, ReportForm } from "../forms"
@@ -71,15 +72,34 @@ function initials(name: string) {
     .join("")
 }
 
+function postDate(value: string) {
+  return new Date(value).toLocaleDateString("en-NG", {
+    dateStyle: "medium",
+    timeZone: "Africa/Lagos",
+  })
+}
+
 export default async function TeacherProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ handle: string }>
+  searchParams: Promise<{ before?: string | string[] }>
 }) {
   const { handle } = await params
+  const { before } = await searchParams
   const profile = await load(handle)
   if (!profile) notFound()
-  const viewer = await whoIsViewing(profile.handle)
+  const cursor =
+    typeof before === "string" && /^[0-9a-f-]{36}$/.test(before) ? before : null
+  const [viewer, page] = await Promise.all([
+    whoIsViewing(profile.handle),
+    // Updates failing to load must not take the profile down with them.
+    profileRequest<{ posts: PublicPost[]; more: boolean }>(
+      `/profiles/${profile.handle}/posts`,
+      { query: { before: cursor ?? undefined } }
+    ).catch(() => ({ posts: [] as PublicPost[], more: false })),
+  ])
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
@@ -163,6 +183,65 @@ export default async function TeacherProfilePage({
         </p>
         <FollowSection handle={profile.handle} name={profile.full_name} viewer={viewer} />
       </section>
+
+      {(page.posts.length > 0 || cursor) && (
+        <section className="mt-6" aria-labelledby="updates">
+          <h2 id="updates" className="px-1 text-xl font-bold">
+            Updates
+          </h2>
+          <ul className="mt-3 space-y-4">
+            {page.posts.map((post) => (
+              <li
+                key={post.id}
+                id={`post-${post.id}`}
+                className="scroll-mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
+              >
+                <p className="text-sm text-slate-500">{postDate(post.created_at)}</p>
+                <p className="mt-2 break-words whitespace-pre-line text-slate-800">
+                  {post.body}
+                </p>
+                {post.has_photo && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={`/profile/${profile.handle}/posts/${post.id}/photo`}
+                    alt={`Photo shared by ${profile.full_name}`}
+                    loading="lazy"
+                    className="mt-4 max-h-[28rem] w-full rounded-2xl object-cover"
+                  />
+                )}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+                  <span>
+                    {post.like_count === 1 ? "1 like" : `${post.like_count} likes`}
+                  </span>
+                  {viewer !== "owner" && (
+                    <ReportForm handle={profile.handle} postId={post.id} />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 flex justify-between px-1 text-sm font-semibold">
+            {cursor ? (
+              <Link
+                href={`/profile/${profile.handle}`}
+                className="text-red-700 hover:underline"
+              >
+                ← Latest updates
+              </Link>
+            ) : (
+              <span />
+            )}
+            {page.more && (
+              <Link
+                href={`/profile/${profile.handle}?before=${page.posts.at(-1)?.id}`}
+                className="text-red-700 hover:underline"
+              >
+                Older updates →
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
 
       {viewer !== "owner" && (
         <div className="mt-6 flex flex-col items-center gap-3 text-center text-sm text-slate-500">
