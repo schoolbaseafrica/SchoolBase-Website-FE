@@ -7,6 +7,7 @@ import {
   PostsPerDayForm,
   ResolveForm,
   RetryEmailForm,
+  ConfirmNoRefundForm,
   RefundGiftForm,
   ReleasePayoutForm,
   RevokeVerificationForm,
@@ -383,12 +384,19 @@ export default async function Page({
                       ? "paid"
                       : gift.status === "refund_pending"
                         ? gift.refund_unknown_since
-                          ? `refund requested by ${gift.refund_requested_by}; Paystack’s answer was unclear, checking its records (no second refund until settled)`
+                          ? `refund requested by ${gift.refund_requested_by}; Paystack’s answer was unclear. It is checked against Paystack’s records; no second refund until it’s settled or you confirm none was made`
                           : `refund requested by ${gift.refund_requested_by}`
                         : gift.status === "refunded"
                           ? `refunded (${gift.refund_reason})`
                           : `refund failed: ${gift.refund_error}`}
                   </p>
+                  {canChange &&
+                    gift.status === "refund_pending" &&
+                    gift.refund_unknown_since && (
+                      <div className="mt-2 max-w-xl">
+                        <ConfirmNoRefundForm id={gift.id} />
+                      </div>
+                    )}
                   {canChange &&
                     (gift.status === "paid" || gift.status === "refund_failed") && (
                       <div className="mt-2 max-w-xl">

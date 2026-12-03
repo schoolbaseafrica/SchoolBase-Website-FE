@@ -2,6 +2,7 @@
 
 import { useActionState } from "react"
 import {
+  confirmNoRefund,
   decideVerification,
   refundGift,
   releasePayout,
@@ -319,6 +320,18 @@ export function ReleasePayoutForm({ teacherId }: { teacherId: string }) {
       hidden={{ teacher_id: teacherId }}
       placeholder="What you checked"
       label="Release payouts"
+    />
+  )
+}
+
+export function ConfirmNoRefundForm({ id }: { id: string }) {
+  return (
+    <ReasonForm
+      action={confirmNoRefund}
+      hidden={{ id }}
+      placeholder="What you checked in the Paystack dashboard"
+      label="Confirm no refund was made"
+      confirmText="Only confirm this if the Paystack dashboard shows no refund at all for this payment. It allows the gift to be refunded again."
     />
   )
 }

@@ -206,3 +206,29 @@ export async function releasePayout(
   revalidatePath("/admin/teacher-profiles")
   return null
 }
+
+/**
+ * A refund whose outcome Paystack never made clear stays open; staff who have checked the Paystack
+ * dashboard confirm no refund was made (recorded). The service checks Paystack's records again.
+ */
+export async function confirmNoRefund(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const id = String(form.get("id") || "")
+  const reason = String(form.get("reason") || "").trim()
+  if (!ID.test(id)) return "Reload and try again."
+  if (reason.length < 5 || reason.length > 500)
+    return "Say what you checked (5–500 characters)."
+  try {
+    await profileRequest(`/admin/gifts/${id}/refund-not-made`, {
+      method: "POST",
+      operator: await actingOperator(),
+      json: { reason },
+    })
+  } catch (error) {
+    return problem(error, "That couldn’t be saved. Reload and try again.")
+  }
+  revalidatePath("/admin/teacher-profiles")
+  return null
+}
