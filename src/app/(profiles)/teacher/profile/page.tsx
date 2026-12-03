@@ -62,10 +62,19 @@ export default async function TeacherDashboard() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-10 pb-28 sm:px-6">
-      <h1 className="text-3xl font-bold">
-        {me.full_name ? `Hello, ${me.full_name.split(" ")[0]}` : "Your teacher page"}
-      </h1>
-      <p className="mt-1 text-sm text-slate-500">Signed in as {me.email}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold">
+            {me.full_name ? `Hello, ${me.full_name.split(" ")[0]}` : "Your teacher page"}
+          </h1>
+          <p className="mt-1 text-sm break-all text-slate-500">Signed in as {me.email}</p>
+        </div>
+        <form action={signOutTeacher}>
+          <button className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
+            Sign out
+          </button>
+        </form>
+      </div>
 
       {me.hidden_at && (
         <p role="alert" className="mt-6 rounded-2xl bg-amber-50 px-5 py-4 text-amber-900">
@@ -224,12 +233,6 @@ export default async function TeacherDashboard() {
           <PhotoEditor hasPhoto={me.has_photo} version={me.photo_updated_at} />
           <ProfileEditor me={me} />
         </section>
-
-        <form action={signOutTeacher} className="mt-6">
-          <button className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold hover:bg-slate-50">
-            Sign out
-          </button>
-        </form>
       </ProfileDrawer>
     </div>
   )
