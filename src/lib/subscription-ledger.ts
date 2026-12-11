@@ -249,3 +249,30 @@ export function refunded(detail: SubscriptionDetail): number {
     .filter((item) => item.refunded_at)
     .reduce((sum, item) => sum + refundable(item), 0)
 }
+
+/**
+ * The invoice's VAT shared across its lines in proportion to their amounts,
+ * adding up exactly to the invoice's VAT. Each line takes its share rounded
+ * down, and the kobo left over go one each to the lines with the largest
+ * remainders, so no line's VAT is negative or above its amount.
+ */
+export function lineVat(detail: Pick<SubscriptionDetail, "lines" | "invoice">): number[] {
+  const { lines, invoice } = detail
+  const total = lines.reduce((sum, line) => sum + line.amount_kobo, 0)
+  if (total <= 0) return lines.map((_, index) => (index === 0 ? invoice.vat_kobo : 0))
+  // Whole numbers throughout (BigInt: VAT × amount can pass 2^53 kobo).
+  const shares = lines.map((line) => {
+    const exact = BigInt(invoice.vat_kobo) * BigInt(line.amount_kobo)
+    return { share: Number(exact / BigInt(total)), rest: exact % BigInt(total) }
+  })
+  let left = invoice.vat_kobo - shares.reduce((sum, item) => sum + item.share, 0)
+  const order = shares
+    .map((item, index) => ({ index, rest: item.rest }))
+    .sort((a, b) => (b.rest > a.rest ? 1 : b.rest < a.rest ? -1 : a.index - b.index))
+  for (const { index } of order) {
+    if (left <= 0) break
+    shares[index].share += 1
+    left -= 1
+  }
+  return shares.map((item) => item.share)
+}

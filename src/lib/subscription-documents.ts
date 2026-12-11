@@ -9,6 +9,7 @@ import {
   balanceAfter,
   excessNote,
   ledger,
+  lineVat,
   paymentMethod,
   refunded,
   type SubscriptionDetail,
@@ -41,19 +42,6 @@ const day = (value: string) =>
   })
 const balanceText = (kobo: number) =>
   kobo < 0 ? `${amount(-kobo)} in credit` : amount(kobo)
-
-/** The VAT inside each original line; the last line takes any rounding. */
-function lineVat(detail: SubscriptionDetail): number[] {
-  const { lines, invoice } = detail
-  const total = lines.reduce((sum, line) => sum + line.amount_kobo, 0)
-  let left = invoice.vat_kobo
-  return lines.map((line, index) => {
-    if (index === lines.length - 1 || total === 0) return left
-    const share = Math.round((invoice.vat_kobo * line.amount_kobo) / total)
-    left -= share
-    return share
-  })
-}
 
 export async function downloadSubscriptionDocument(
   detail: SubscriptionDetail,
