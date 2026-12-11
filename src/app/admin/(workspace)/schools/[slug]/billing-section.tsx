@@ -1,7 +1,13 @@
 import Link from "next/link"
 import { naira, platformRequest, SchoolBilling } from "@/lib/platform-admin"
 import { InvoiceStatus } from "../../_components/invoice-status"
-import { ContractForm, InvoiceActions, IssueButton, PeriodForm } from "./billing-forms"
+import {
+  ContractForm,
+  InvoiceActions,
+  IssueButton,
+  PeriodForm,
+  ServiceInvoiceForm,
+} from "./billing-forms"
 import { EnforcementSection } from "./enforcement-section"
 
 const date = (value: string) =>
@@ -105,6 +111,12 @@ export async function BillingSection({
         </div>
       )}
 
+      {isAdmin && (
+        <div className="mt-5">
+          <ServiceInvoiceForm slug={slug} />
+        </div>
+      )}
+
       {billing.invoices.length > 0 && (
         <div className="mt-5 overflow-x-auto">
           <h3 className="font-semibold">Invoices</h3>
@@ -112,7 +124,7 @@ export async function BillingSection({
             <thead className="bg-slate-50 text-xs text-slate-600">
               <tr>
                 <th className="px-3 py-2">Invoice</th>
-                <th className="px-3 py-2">Period</th>
+                <th className="px-3 py-2">For</th>
                 <th className="px-3 py-2 text-right">Amount</th>
                 <th className="px-3 py-2 text-right">Paid</th>
                 <th className="px-3 py-2 text-right">Owed</th>
@@ -132,7 +144,12 @@ export async function BillingSection({
                       {invoice.number}
                     </Link>
                   </td>
-                  <td className="px-3 py-2">{invoice.period_label}</td>
+                  <td className="px-3 py-2">
+                    {invoice.period_label}
+                    {invoice.kind === "service" && (
+                      <span className="ml-2 text-xs text-slate-500">one-off</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-right">
                     {naira(
                       invoice.total_kobo + invoice.charges_kobo - invoice.credits_kobo

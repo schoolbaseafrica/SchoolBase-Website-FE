@@ -223,7 +223,9 @@ export async function downloadSubscriptionDocument(
     .setFont("helvetica", "normal")
     .setFontSize(9)
     .text(
-      `SchoolBase subscription, ${invoice.period_label} (${day(invoice.period_starts_on)} to ${day(invoice.period_ends_on)})`,
+      invoice.period_starts_on && invoice.period_ends_on
+        ? `SchoolBase subscription, ${invoice.period_label} (${day(invoice.period_starts_on)} to ${day(invoice.period_ends_on)})`
+        : invoice.period_label,
       LEFT,
       y + 10.5
     )

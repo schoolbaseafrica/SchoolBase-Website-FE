@@ -5,6 +5,7 @@ import {
   addBillingPeriod,
   adjustInvoice,
   issueDueInvoices,
+  issueServiceInvoice,
   recordInvoicePayment,
   setBillingContract,
   voidInvoice,
@@ -116,6 +117,123 @@ export function PeriodForm({ slug }: { slug: string }) {
       <button disabled={pending} className={primary}>
         {pending ? "Adding…" : "Add period"}
       </button>
+      <Error message={error} />
+    </form>
+  )
+}
+
+const lagosToday = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" })
+
+/**
+ * A one-off invoice for a service outside the subscription (SEO,
+ * deployment, training). The school sees it with its other invoices, can
+ * pay it online, and a payment received another way is recorded on it.
+ */
+export function ServiceInvoiceForm({ slug }: { slug: string }) {
+  const [open, setOpen] = useState(false)
+  const [rows, setRows] = useState([0])
+  const [error, action, pending] = useActionState(
+    async (state: string | null, form: FormData) => {
+      const result = await issueServiceInvoice(state, form)
+      if (result === null) {
+        setOpen(false)
+        setRows([0])
+      }
+      return result
+    },
+    null
+  )
+  if (!open)
+    return (
+      <button type="button" className={secondary} onClick={() => setOpen(true)}>
+        New one-off invoice
+      </button>
+    )
+  return (
+    <form
+      action={action}
+      className="mt-3 w-full space-y-3 rounded-xl border border-slate-200 p-4"
+    >
+      <input type="hidden" name="slug" value={slug} />
+      <p className="text-xs text-slate-600">
+        For a service outside the subscription, such as SEO or a deployment fee. It is
+        issued now and the school sees it with its invoices. A late one-off invoice never
+        pauses the school&apos;s features.
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-sm">
+          Title
+          <input
+            name="title"
+            required
+            maxLength={120}
+            placeholder="SEO and deployment"
+            className={`${field} mt-1 block w-64`}
+          />
+        </label>
+        <label className="text-sm">
+          Due
+          <input
+            name="due_on"
+            type="date"
+            required
+            min={lagosToday()}
+            className={`${field} mt-1 block`}
+          />
+        </label>
+        <label className="flex items-center gap-2 pb-2 text-sm">
+          <input type="checkbox" name="vat" defaultChecked /> Prices include 7.5% VAT
+        </label>
+      </div>
+      <div className="space-y-2">
+        {rows.map((row, index) => (
+          <div key={row} className="flex flex-wrap items-end gap-2">
+            <input
+              name="description"
+              required
+              maxLength={200}
+              placeholder="e.g. Search engine optimisation, one-time setup"
+              aria-label={`Item ${index + 1}`}
+              className={`${field} w-80`}
+            />
+            <input
+              name="amount"
+              required
+              inputMode="decimal"
+              placeholder="₦ amount"
+              aria-label={`Item ${index + 1} amount`}
+              className={`${field} w-32`}
+            />
+            {rows.length > 1 && (
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => setRows(rows.filter((other) => other !== row))}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        ))}
+        {rows.length < 20 && (
+          <button
+            type="button"
+            className={secondary}
+            onClick={() => setRows([...rows, Math.max(...rows) + 1])}
+          >
+            Add item
+          </button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button disabled={pending} className={primary}>
+          {pending ? "Issuing…" : "Issue invoice"}
+        </button>
+        <button type="button" className={secondary} onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
       <Error message={error} />
     </form>
   )

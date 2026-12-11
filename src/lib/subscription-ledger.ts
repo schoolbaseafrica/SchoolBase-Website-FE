@@ -7,9 +7,13 @@ export type SubscriptionDetail = {
   invoice: {
     number: string
     school_name?: string
+    /** service: a one-off invoice (SEO, deployment); absent from older platforms. */
+    kind?: "subscription" | "service"
+    /** The period's name, or a one-off invoice's title. */
     period_label: string
-    period_starts_on: string
-    period_ends_on: string
+    /** Null on a one-off invoice, which covers no period. */
+    period_starts_on: string | null
+    period_ends_on: string | null
     issued_at: string
     due_on: string
     status: "open" | "overdue" | "paid" | "void"

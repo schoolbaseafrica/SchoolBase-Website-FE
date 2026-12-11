@@ -183,6 +183,9 @@ export type BillingInvoice = {
   number: string
   school_slug: string
   school_name: string
+  /** service: a one-off invoice (SEO, deployment) that never pauses features. */
+  kind?: "subscription" | "service"
+  /** The period's name, or a one-off invoice's title. */
   period_label: string
   total_kobo: number
   vat_kobo: number
@@ -204,8 +207,9 @@ export type BillingInvoice = {
 }
 export type BillingInvoiceDetail = {
   invoice: BillingInvoice & {
-    period_starts_on: string
-    period_ends_on: string
+    /** Null on a one-off invoice, which covers no period. */
+    period_starts_on: string | null
+    period_ends_on: string | null
     voided_at: string | null
   }
   lines: Array<{ id: string; description: string; amount_kobo: number }>

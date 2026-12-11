@@ -60,8 +60,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             >
               {invoice.school_name}
             </Link>{" "}
-            · {invoice.period_label}, {when(`${invoice.period_starts_on}T12:00:00Z`)} to{" "}
-            {when(`${invoice.period_ends_on}T12:00:00Z`)}
+            · {invoice.period_label}
+            {invoice.period_starts_on && invoice.period_ends_on
+              ? `, ${when(`${invoice.period_starts_on}T12:00:00Z`)} to ${when(`${invoice.period_ends_on}T12:00:00Z`)}`
+              : " (one-off)"}
           </p>
           <p className="text-sm text-slate-600">
             Issued {when(invoice.issued_at)} · due {when(`${invoice.due_on}T12:00:00Z`)}

@@ -450,6 +450,36 @@ export async function addBillingPeriod(_state: string | null, form: FormData) {
   )
 }
 
+/**
+ * A one-off invoice for a service outside the subscription (SEO,
+ * deployment, training). Prices include VAT unless it is switched off.
+ */
+export async function issueServiceInvoice(_state: string | null, form: FormData) {
+  const slug = slugOf(form)
+  const title = String(form.get("title") || "").trim()
+  const dueOn = String(form.get("due_on") || "")
+  const descriptions = form.getAll("description").map((value) => String(value).trim())
+  const amounts = form.getAll("amount").map(koboFrom)
+  const lines = descriptions
+    .map((description, index) => ({ description, amount_kobo: amounts[index] }))
+    .filter((line) => line.description || line.amount_kobo)
+  if (!slug || !title || !/^\d{4}-\d{2}-\d{2}$/.test(dueOn))
+    return "Fill in the title and the due date."
+  if (!lines.length) return "Add at least one item with its amount."
+  if (lines.some((line) => !line.description || !line.amount_kobo))
+    return "Every item needs a description and an amount above zero."
+  return billingCall(
+    `/schools/${slug}/billing/invoices`,
+    {
+      title,
+      due_on: dueOn,
+      vat_rate_bp: form.get("vat") === "on" ? 750 : 0,
+      lines,
+    },
+    slug
+  )
+}
+
 export async function issueDueInvoices(_state: string | null, form: FormData) {
   const slug = slugOf(form)
   if (!slug) return "Reload the page and try again."

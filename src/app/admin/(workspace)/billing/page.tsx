@@ -116,7 +116,12 @@ export default async function Page({
                     {invoice.school_name}
                   </Link>
                 </td>
-                <td className="px-4 py-2">{invoice.period_label}</td>
+                <td className="px-4 py-2">
+                  {invoice.period_label}
+                  {invoice.kind === "service" && (
+                    <span className="ml-2 text-xs text-slate-500">one-off</span>
+                  )}
+                </td>
                 <td className="px-4 py-2 text-right font-semibold">
                   {naira(Math.max(0, invoice.outstanding_kobo))}
                 </td>
