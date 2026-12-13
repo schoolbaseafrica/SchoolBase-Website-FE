@@ -11,6 +11,7 @@ import {
 import { InvoiceStatus } from "../../../_components/invoice-status"
 import { InvoiceActions } from "../../../schools/[slug]/billing-forms"
 import { DocumentDownloads } from "./document-downloads"
+import { InvoiceItems } from "./invoice-items"
 
 const when = (value: string) =>
   new Date(value).toLocaleDateString("en-GB", {
@@ -91,10 +92,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </section>
       )}
 
+      <section className="rounded-xl bg-white">
+        <InvoiceItems detail={detail} naira={naira} />
+      </section>
+
       <section className="overflow-x-auto rounded-xl border bg-white">
         <table className="w-full min-w-[760px] text-left text-sm">
           <caption className="border-b px-4 py-3 text-left font-bold">
-            Everything on this invoice, oldest first
+            History: issued, changed and paid, oldest first
           </caption>
           <thead className="bg-slate-50 text-xs text-slate-600 uppercase">
             <tr>

@@ -189,6 +189,8 @@ export type BillingInvoice = {
   period_label: string
   total_kobo: number
   vat_kobo: number
+  /** The VAT rate issued at, in basis points (750 = 7.5%). */
+  vat_rate_bp?: number
   charges_kobo: number
   credits_kobo: number
   paid_kobo: number
@@ -245,6 +247,7 @@ export type BillingInvoiceDetail = {
   }>
   issuer: {
     name: string
+    rc_number?: string | null
     address: string | null
     email: string | null
     phone: string | null

@@ -19,6 +19,8 @@ export type SubscriptionDetail = {
     status: "open" | "overdue" | "paid" | "void"
     total_kobo: number
     vat_kobo: number
+    /** The VAT rate issued at, in basis points (750 = 7.5%); absent from older platforms. */
+    vat_rate_bp?: number
     charges_kobo: number
     credits_kobo: number
     paid_kobo: number
@@ -57,6 +59,8 @@ export type SubscriptionDetail = {
   }>
   issuer?: {
     name: string
+    /** Company registration (RC) number; absent from older platforms. */
+    rc_number?: string | null
     address: string | null
     email: string | null
     phone: string | null
@@ -275,4 +279,58 @@ export function lineVat(detail: Pick<SubscriptionDetail, "lines" | "invoice">): 
     left -= 1
   }
   return shares.map((item) => item.share)
+}
+
+/** The seller when the platform sends none (older platforms). */
+export const DEFAULT_ISSUER: NonNullable<SubscriptionDetail["issuer"]> = {
+  name: "SchoolBase Africa Limited",
+  rc_number: "9915297",
+  address: null,
+  email: null,
+  phone: null,
+  tin: null,
+  vat_number: null,
+}
+
+/** "VAT (7.5%)", or "VAT" when the rate is unknown. */
+export function vatLabel(invoice: SubscriptionDetail["invoice"]): string {
+  const rate = invoice.vat_rate_bp
+  return typeof rate === "number" ? `VAT (${rate / 100}%)` : "VAT"
+}
+
+export type InvoiceItem = {
+  kind: "item" | "charge" | "credit"
+  description: string
+  /** Signed: a credit is negative. Null when the VAT split is unknown. */
+  excl_vat_kobo: number | null
+  vat_kobo: number | null
+  amount_kobo: number
+  /** When a charge or credit was added; absent on the items issued with the invoice. */
+  at?: string
+}
+
+/** Everything billed on the invoice: the items it was issued with, then each charge or credit. */
+export function invoiceItems(detail: SubscriptionDetail): InvoiceItem[] {
+  const vats = lineVat(detail)
+  return [
+    ...detail.lines.map((line, index) => ({
+      kind: "item" as const,
+      description: line.description,
+      excl_vat_kobo: line.amount_kobo - vats[index],
+      vat_kobo: vats[index],
+      amount_kobo: line.amount_kobo,
+    })),
+    ...detail.adjustments.map((item) => {
+      const sign = item.kind === "credit" ? -1 : 1
+      return {
+        kind: item.kind,
+        description: `${item.kind === "credit" ? "Credit" : "Charge"}: ${item.reason}`,
+        excl_vat_kobo:
+          item.vat_kobo === undefined ? null : sign * (item.amount_kobo - item.vat_kobo),
+        vat_kobo: item.vat_kobo === undefined ? null : sign * item.vat_kobo,
+        amount_kobo: sign * item.amount_kobo,
+        at: item.created_at,
+      }
+    }),
+  ]
 }

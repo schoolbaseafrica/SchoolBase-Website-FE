@@ -1,27 +1,39 @@
-// SchoolBase subscription documents: the invoice (with every dated change
-// since it was issued), the statement of account (a running balance), and a
-// receipt for each payment. The same file is used by the school app and the
-// platform console; the money logic is in subscription-ledger.ts.
+// SchoolBase subscription documents: the invoice (every item, charge and
+// credit), the statement of account (a running balance), and a receipt for
+// each payment. The same file is used by the school app and the platform
+// console; the money logic is in subscription-ledger.ts.
 import {
+  DEFAULT_ISSUER,
   adjustedTotal,
   adjustedVat,
   awaitingRefund,
   balanceAfter,
   excessNote,
+  invoiceItems,
   ledger,
-  lineVat,
   paymentMethod,
   refunded,
+  vatLabel,
   type SubscriptionDetail,
 } from "./subscription-ledger"
 
 type Kind = "invoice" | "statement" | "receipt"
+type Colour = [number, number, number]
 
 const LEFT = 16
 const RIGHT = 194
-const INK: [number, number, number] = [15, 23, 42]
-const MUTED: [number, number, number] = [100, 116, 139]
-const RULE: [number, number, number] = [226, 232, 240]
+const WIDTH = RIGHT - LEFT
+const BRAND: Colour = [218, 55, 67]
+const BRAND_TINT: Colour = [253, 236, 238]
+const INK: Colour = [15, 23, 42]
+const MUTED: Colour = [100, 116, 139]
+const RULE: Colour = [226, 232, 240]
+const PANEL: Colour = [248, 250, 252]
+const GREEN: Colour = [21, 128, 61]
+const AMBER: Colour = [180, 83, 9]
+const RED: Colour = [185, 28, 28]
+const WHITE: Colour = [255, 255, 255]
+const WEBSITE = "schoolbase.africa"
 
 /** 1500000 -> "15,000.00" (the built-in PDF font has no naira sign). */
 const amount = (kobo: number) =>
@@ -60,218 +72,318 @@ export async function downloadSubscriptionDocument(
   if (kind === "receipt" && !receipt)
     throw new Error("That payment was not found on this invoice")
   const school = invoice.school_name ?? "Your school"
+  const issuer = { ...DEFAULT_ISSUER, ...detail.issuer }
+  const company = [issuer.name, issuer.rc_number ? `RC ${issuer.rc_number}` : null]
+    .filter(Boolean)
+    .join(" · ")
   const after = () =>
     (pdf as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY
   const table = {
-    theme: "grid" as const,
+    theme: "striped" as const,
     styles: {
       fontSize: 9,
-      cellPadding: 2,
+      cellPadding: { top: 2.4, bottom: 2.4, left: 2.5, right: 2.5 },
       textColor: INK,
       lineColor: RULE,
-      lineWidth: 0.2,
     },
     headStyles: {
-      fillColor: [241, 245, 249] as [number, number, number],
-      textColor: INK,
+      fillColor: INK,
+      textColor: WHITE,
       fontStyle: "bold" as const,
+      fontSize: 8.5,
     },
-    margin: { left: LEFT, right: 210 - RIGHT },
+    alternateRowStyles: { fillColor: PANEL },
+    rowPageBreak: "avoid" as const,
+    margin: { left: LEFT, right: 210 - RIGHT, top: 20, bottom: 24 },
+  }
+  /** Start a block at y, or on a new page when less than `need` mm is left. */
+  const room = (y: number, need: number) => {
+    if (y + need <= 268) return y
+    pdf.addPage()
+    return 20
   }
   const heading = (text: string, y: number) => {
-    if (y > 260) {
-      pdf.addPage()
-      y = 20
-    }
+    y = room(y, 22)
     pdf
       .setFont("helvetica", "bold")
-      .setFontSize(11)
+      .setFontSize(10.5)
       .setTextColor(...INK)
       .text(text, LEFT, y)
     return y + 3
   }
+  /** Label and value pairs on the right; `strong` rows are the headline figure. */
   const figures = (rows: Array<[string, string, boolean?]>, y: number) => {
     autoTable(pdf, {
-      startY: y,
+      startY: room(y, rows.length * 7 + 4),
       theme: "plain",
-      body: rows.map(([label, value, strong]) => [
-        { content: label, styles: { fontStyle: strong ? "bold" : "normal" } },
-        {
-          content: value,
-          styles: { halign: "right", fontStyle: strong ? "bold" : "normal" },
-        },
-      ]),
-      styles: { fontSize: 9.5, cellPadding: 1.4, textColor: INK },
+      body: rows.map(([label, value, strong]) => {
+        const styles = strong
+          ? {
+              fontStyle: "bold" as const,
+              fillColor: BRAND_TINT,
+              textColor: BRAND,
+              fontSize: 10.5,
+            }
+          : {}
+        return [
+          { content: label, styles },
+          { content: value, styles: { ...styles, halign: "right" as const } },
+        ]
+      }),
+      styles: { fontSize: 9.5, cellPadding: 2, textColor: INK },
       margin: { left: 112, right: 210 - RIGHT },
     })
     return after()
   }
-
-  // Seller on the left, document on the right.
-  const issuer = detail.issuer ?? {
-    name: "SchoolBase",
-    address: null,
-    email: null,
-    phone: null,
-    tin: null,
-    vat_number: null,
+  const paragraph = (text: string, y: number) => {
+    const lines = pdf.splitTextToSize(text, WIDTH) as string[]
+    y = room(y, lines.length * 4.5 + 2)
+    pdf
+      .setFont("helvetica", "normal")
+      .setFontSize(9)
+      .setTextColor(...INK)
+      .text(lines, LEFT, y)
+    return y + lines.length * 4.5
   }
+
+  // Brand bar and logo: four rounded squares around a dot, as in the app.
+  pdf.setFillColor(...BRAND).rect(0, 0, 210, 3.5, "F")
+  const mark = (x: number, y: number, size: number) => {
+    const k = size / 140
+    pdf.setFillColor(...BRAND)
+    for (const [sx, sy] of [
+      [24, 24],
+      [80, 24],
+      [24, 80],
+      [80, 80],
+    ])
+      pdf.roundedRect(x + sx * k, y + sy * k, 36 * k, 36 * k, 6 * k, 6 * k, "F")
+    pdf.circle(x + 70 * k, y + 70 * k, 8 * k, "F")
+  }
+  mark(LEFT - 2.7, 11, 17)
   pdf
     .setFont("helvetica", "bold")
-    .setFontSize(16)
+    .setFontSize(18)
     .setTextColor(...INK)
-    .text(issuer.name, LEFT, 20)
+    .text("SchoolBase", LEFT + 15.5, 22.3)
+
+  // Seller details under the logo.
+  let y = 33
+  pdf
+    .setFont("helvetica", "bold")
+    .setFontSize(9)
+    .setTextColor(...INK)
+    .text(issuer.name, LEFT, y)
+  y += 4.4
   pdf
     .setFont("helvetica", "normal")
     .setFontSize(8.5)
     .setTextColor(...MUTED)
-  let y = 25
   for (const text of [
+    issuer.rc_number ? `RC ${issuer.rc_number}` : null,
     issuer.address,
     [issuer.email, issuer.phone].filter(Boolean).join(" · ") || null,
-    issuer.tin ? `TIN ${issuer.tin}` : null,
-    issuer.vat_number ? `VAT no. ${issuer.vat_number}` : null,
+    [
+      issuer.tin ? `TIN ${issuer.tin}` : null,
+      issuer.vat_number ? `VAT no. ${issuer.vat_number}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ") || null,
   ]) {
     if (!text) continue
     const wrapped = pdf.splitTextToSize(text, 92) as string[]
     pdf.text(wrapped, LEFT, y)
     y += wrapped.length * 4
   }
+
+  // Document title, number and dates on the right.
   const title =
-    kind === "invoice"
-      ? "INVOICE"
-      : kind === "statement"
-        ? "STATEMENT OF ACCOUNT"
-        : "PAYMENT RECEIPT"
+    kind === "invoice" ? "INVOICE" : kind === "statement" ? "STATEMENT" : "RECEIPT"
   pdf
     .setFont("helvetica", "bold")
-    .setFontSize(15)
-    .setTextColor(...INK)
-    .text(title, RIGHT, 20, { align: "right" })
+    .setFontSize(24)
+    .setTextColor(...BRAND)
+    .text(title, RIGHT, 22.5, { align: "right" })
   const meta: Array<[string, string]> =
     kind === "invoice"
       ? [
           ["Invoice no.", invoice.number],
-          ["Issued", day(invoice.issued_at)],
-          ["Due", day(invoice.due_on)],
+          ["Issue date", day(invoice.issued_at)],
+          ["Due date", day(invoice.due_on)],
         ]
       : kind === "statement"
         ? [
             ["Invoice no.", invoice.number],
-            ["As at", day(new Date().toISOString())],
+            ["Statement date", day(new Date().toISOString())],
           ]
         : [
             ["Receipt no.", receipt!.reference],
-            ["Received", day(receipt!.paid_at)],
+            ["Date received", day(receipt!.paid_at)],
             ["Invoice no.", invoice.number],
           ]
-  pdf.setFontSize(9)
-  meta.forEach(([label, value], index) => {
+  let metaY = 31
+  for (const [label, value] of meta) {
     pdf
       .setFont("helvetica", "normal")
+      .setFontSize(8.5)
       .setTextColor(...MUTED)
-      .text(label, 150, 27 + index * 5, { align: "right" })
+      .text(label, 146, metaY, { align: "right" })
     pdf
       .setFont("helvetica", "bold")
+      .setFontSize(9)
       .setTextColor(...INK)
-      .text(value, RIGHT, 27 + index * 5, { align: "right" })
-  })
-
-  // Status, so a paid, cancelled or late invoice reads as such at a glance.
-  const stamp =
-    invoice.status === "void"
-      ? { text: "CANCELLED", color: MUTED }
-      : invoice.status === "paid"
-        ? { text: "PAID", color: [21, 128, 61] as [number, number, number] }
-        : invoice.status === "overdue"
-          ? { text: "OVERDUE", color: [185, 28, 28] as [number, number, number] }
-          : null
-  if (stamp && kind !== "receipt") {
-    pdf
-      .setFont("helvetica", "bold")
-      .setFontSize(12)
-      .setTextColor(...stamp.color)
-    pdf.text(stamp.text, RIGHT, 27 + meta.length * 5 + 3, { align: "right" })
+    // Long references are shortened to fit beside their label; tables show them whole.
+    let shown = value
+    while (shown.length > 4 && pdf.getTextWidth(shown) > 44)
+      shown = `${shown.slice(0, -4)}...`
+    pdf.text(shown, RIGHT, metaY, { align: "right" })
+    metaY += 5
   }
 
-  y = Math.max(y, 27 + meta.length * 5 + 6) + 4
-  pdf.setDrawColor(...RULE).line(LEFT, y, RIGHT, y)
-  y += 7
+  // Status as a coloured pill, so paid, late or cancelled reads at a glance.
+  const pill =
+    kind === "receipt"
+      ? { text: "PAID", colour: GREEN }
+      : invoice.status === "void"
+        ? { text: "CANCELLED", colour: MUTED }
+        : invoice.status === "paid"
+          ? { text: "PAID", colour: GREEN }
+          : invoice.status === "overdue"
+            ? { text: "OVERDUE", colour: RED }
+            : { text: "DUE", colour: AMBER }
+  pdf.setFont("helvetica", "bold").setFontSize(8)
+  const pillWidth = pdf.getTextWidth(pill.text) + 7
   pdf
-    .setFont("helvetica", "normal")
-    .setFontSize(8.5)
-    .setTextColor(...MUTED)
-    .text(kind === "receipt" ? "RECEIVED FROM" : "BILLED TO", LEFT, y)
-  pdf
-    .setFont("helvetica", "bold")
-    .setFontSize(11)
-    .setTextColor(...INK)
-    .text(school, LEFT, y + 5.5)
-  pdf
-    .setFont("helvetica", "normal")
-    .setFontSize(9)
-    .text(
-      invoice.period_starts_on && invoice.period_ends_on
-        ? `SchoolBase subscription, ${invoice.period_label} (${day(invoice.period_starts_on)} to ${day(invoice.period_ends_on)})`
-        : invoice.period_label,
-      LEFT,
-      y + 10.5
-    )
-  y += 18
+    .setFillColor(...pill.colour)
+    .roundedRect(RIGHT - pillWidth, metaY - 2, pillWidth, 6, 3, 3, "F")
+  pdf.setTextColor(...WHITE).text(pill.text, RIGHT - pillWidth / 2, metaY + 2.1, {
+    align: "center",
+  })
 
+  y = Math.max(y, metaY + 4) + 5
+  pdf
+    .setDrawColor(...RULE)
+    .setLineWidth(0.3)
+    .line(LEFT, y, RIGHT, y)
+  y += 6
+
+  // Who it is for, and the headline figure in a panel beside it.
   const entries = ledger(detail)
   const refundDue = awaitingRefund(detail)
   const givenBack = refunded(detail)
   const total = adjustedTotal(invoice)
   const vat = adjustedVat(detail)
   const closing = entries.length ? entries[entries.length - 1].balance_kobo : 0
+  const what =
+    invoice.period_starts_on && invoice.period_ends_on
+      ? `SchoolBase subscription, ${invoice.period_label} (${day(invoice.period_starts_on)} to ${day(invoice.period_ends_on)})`
+      : invoice.period_label
+  pdf
+    .setFont("helvetica", "bold")
+    .setFontSize(8)
+    .setTextColor(...MUTED)
+    .text(kind === "receipt" ? "RECEIVED FROM" : "BILLED TO", LEFT, y + 3)
+  pdf
+    .setFont("helvetica", "bold")
+    .setFontSize(12)
+    .setTextColor(...INK)
+  const schoolLines = (pdf.splitTextToSize(school, 100) as string[]).slice(0, 2)
+  pdf.text(schoolLines, LEFT, y + 9)
+  const whatY = y + 9 + schoolLines.length * 5 + 0.5
+  pdf
+    .setFont("helvetica", "normal")
+    .setFontSize(9)
+    .setTextColor(...MUTED)
+  const whatLines = (pdf.splitTextToSize(what, 100) as string[]).slice(0, 3)
+  pdf.text(whatLines, LEFT, whatY)
 
-  if (kind === "invoice") {
-    const vats = lineVat(detail)
+  const headline: [string, number] =
+    kind === "receipt"
+      ? ["AMOUNT RECEIVED", receipt!.amount_kobo]
+      : invoice.status === "void"
+        ? ["CANCELLED", 0]
+        : closing < 0
+          ? ["IN CREDIT", -closing]
+          : ["BALANCE DUE", Math.max(closing, 0)]
+  pdf.setFillColor(...PANEL).setDrawColor(...RULE)
+  pdf.roundedRect(122, y - 1, RIGHT - 122, 22, 2, 2, "FD")
+  pdf
+    .setFont("helvetica", "bold")
+    .setFontSize(8)
+    .setTextColor(...MUTED)
+    .text(headline[0], RIGHT - 5, y + 5, { align: "right" })
+  pdf
+    .setFont("helvetica", "bold")
+    .setFontSize(16)
+    .setTextColor(...(kind === "receipt" ? GREEN : INK))
+    .text(ngn(headline[1]), RIGHT - 5, y + 13, { align: "right" })
+  if (kind === "invoice" && invoice.status !== "void" && closing > 0)
+    pdf
+      .setFont("helvetica", "normal")
+      .setFontSize(8)
+      .setTextColor(...MUTED)
+      .text(`Due by ${day(invoice.due_on)}`, RIGHT - 5, y + 18, { align: "right" })
+  y = Math.max(y + 26, whatY + whatLines.length * 4 + 4)
+
+  const items = invoiceItems(detail)
+  const itemTable = (startY: number, withVat: boolean) => {
     autoTable(pdf, {
       ...table,
-      startY: y,
-      head: [["Description", "Amount excl. VAT", "VAT", "Amount"]],
-      body: detail.lines.map((line, index) => [
-        line.description,
-        amount(line.amount_kobo - vats[index]),
-        amount(vats[index]),
-        amount(line.amount_kobo),
-      ]),
-      columnStyles: {
-        1: { halign: "right" },
-        2: { halign: "right" },
-        3: { halign: "right" },
+      startY,
+      head: [
+        withVat
+          ? ["#", "Description", "Excl. VAT", "VAT", "Amount"]
+          : ["#", "Description", "Amount"],
+      ],
+      body: items.map((item, index) => {
+        const description = item.at
+          ? `${item.description} (added ${day(item.at)})`
+          : item.description
+        return withVat
+          ? [
+              String(index + 1),
+              description,
+              item.excl_vat_kobo === null ? "-" : signed(item.excl_vat_kobo),
+              item.vat_kobo === null ? "-" : signed(item.vat_kobo),
+              signed(item.amount_kobo),
+            ]
+          : [String(index + 1), description, signed(item.amount_kobo)]
+      }),
+      columnStyles: withVat
+        ? {
+            0: { cellWidth: 9, textColor: MUTED },
+            2: { halign: "right", cellWidth: 28 },
+            3: { halign: "right", cellWidth: 24 },
+            4: { halign: "right", cellWidth: 30, fontStyle: "bold" },
+          }
+        : {
+            0: { cellWidth: 9, textColor: MUTED },
+            2: { halign: "right", cellWidth: 34, fontStyle: "bold" },
+          },
+      didParseCell: (data) => {
+        if (data.section === "head" && data.column.index >= 2)
+          data.cell.styles.halign = "right"
       },
     })
-    y = after() + 8
-    if (detail.adjustments.length) {
-      y = heading("Changes since this invoice was issued", y)
-      autoTable(pdf, {
-        ...table,
-        startY: y,
-        head: [["Date", "Change", "Excl. VAT", "VAT", "Amount"]],
-        body: detail.adjustments.map((item) => {
-          const sign = item.kind === "credit" ? -1 : 1
-          return [
-            day(item.created_at),
-            `${item.kind === "credit" ? "Credit" : "Charge"}: ${item.reason}`,
-            item.vat_kobo === undefined
-              ? "-"
-              : signed(sign * (item.amount_kobo - item.vat_kobo)),
-            item.vat_kobo === undefined ? "-" : signed(sign * item.vat_kobo),
-            signed(sign * item.amount_kobo),
-          ]
-        }),
-        columnStyles: {
-          0: { cellWidth: 24 },
-          2: { halign: "right" },
-          3: { halign: "right" },
-          4: { halign: "right" },
-        },
-      })
-      y = after() + 6
+    return after()
+  }
+
+  if (kind === "invoice") {
+    y = itemTable(y, true) + 4
+    const rows: Array<[string, string, boolean?]> = []
+    if (vat !== null) {
+      rows.push(["Subtotal (excl. VAT)", ngn(total - vat)])
+      rows.push([vatLabel(invoice), ngn(vat)])
     }
+    rows.push(["Total (VAT included)", ngn(total)])
+    rows.push(["Paid", invoice.paid_kobo ? `-${ngn(invoice.paid_kobo)}` : ngn(0)])
+    if (givenBack) rows.push(["Refunded to the school", ngn(givenBack)])
+    if (invoice.status === "void")
+      rows.push(["Cancelled", invoice.void_reason ?? "", true])
+    else if (closing < 0) rows.push(["In credit", ngn(-closing), true])
+    else rows.push(["Balance due", ngn(invoice.outstanding_kobo), true])
+    y = figures(rows, y) + 8
+
     if (detail.receipts.length) {
       y = heading("Payments received", y)
       autoTable(pdf, {
@@ -284,35 +396,29 @@ export async function downloadSubscriptionDocument(
           item.reference,
           amount(item.amount_kobo),
         ]),
-        columnStyles: { 0: { cellWidth: 24 }, 3: { halign: "right" } },
+        columnStyles: {
+          0: { cellWidth: 26 },
+          1: { cellWidth: 36 },
+          3: { halign: "right", cellWidth: 30 },
+        },
+        didParseCell: (data) => {
+          if (data.section === "head" && data.column.index === 3)
+            data.cell.styles.halign = "right"
+        },
       })
-      y = after() + 4
+      y = after() + 8
     }
-    const rows: Array<[string, string, boolean?]> = [
-      ["Invoice total (VAT included)", ngn(invoice.total_kobo)],
-    ]
-    if (detail.adjustments.length) {
-      if (invoice.charges_kobo) rows.push(["Charges added", ngn(invoice.charges_kobo)])
-      if (invoice.credits_kobo) rows.push(["Credits", `-${ngn(invoice.credits_kobo)}`])
-      rows.push(["Amended total", ngn(total), true])
-    }
-    if (vat !== null) rows.push(["of which VAT", ngn(vat)])
-    rows.push(["Paid", ngn(invoice.paid_kobo)])
-    if (givenBack) rows.push(["Refunded to the school", ngn(givenBack)])
-    if (invoice.status === "void")
-      rows.push(["Cancelled", invoice.void_reason ?? "", true])
-    else if (closing < 0) rows.push(["In credit", ngn(-closing), true])
-    else rows.push(["Balance due", ngn(invoice.outstanding_kobo), true])
-    y = figures(rows, y)
-    if (refundDue) {
-      pdf
-        .setFont("helvetica", "normal")
-        .setFontSize(9)
-        .setTextColor(...INK)
-      pdf.text(
-        `${ngn(refundDue)} paid beyond this invoice is awaiting refund to the school.`,
-        LEFT,
-        y + 6
+    if (refundDue)
+      y =
+        paragraph(
+          `${ngn(refundDue)} paid beyond this invoice is awaiting refund to the school.`,
+          y
+        ) + 4
+    if (invoice.status !== "void" && closing > 0) {
+      y = heading("How to pay", y)
+      paragraph(
+        `Pay online from Subscription in your SchoolBase portal, or by bank transfer to ${issuer.name}. Please use ${invoice.number} as the payment reference.`,
+        y + 2
       )
     }
   } else if (kind === "statement") {
@@ -328,16 +434,20 @@ export async function downloadSubscriptionDocument(
         balanceText(entry.balance_kobo),
       ]),
       columnStyles: {
-        0: { cellWidth: 24 },
+        0: { cellWidth: 26 },
         2: { halign: "right" },
         3: { halign: "right" },
         4: { halign: "right", cellWidth: 32 },
       },
+      didParseCell: (data) => {
+        if (data.section === "head" && data.column.index >= 2)
+          data.cell.styles.halign = "right"
+      },
     })
     y = after() + 4
     const rows: Array<[string, string, boolean?]> = [
-      ["Amended total (VAT included)", ngn(total)],
-      ...(vat !== null ? [["of which VAT", ngn(vat)] as [string, string]] : []),
+      ["Total (VAT included)", ngn(total)],
+      ...(vat !== null ? [[vatLabel(invoice), ngn(vat)] as [string, string]] : []),
       ["Paid", ngn(invoice.paid_kobo)],
       ...(givenBack
         ? [["Refunded to the school", ngn(givenBack)] as [string, string]]
@@ -349,24 +459,35 @@ export async function downloadSubscriptionDocument(
     if (refundDue) rows.push(["Awaiting refund", ngn(refundDue)])
     figures(rows, y)
   } else if (receipt) {
+    y = heading("Payment details", y)
     autoTable(pdf, {
       ...table,
       startY: y,
-      head: [["Description", "Amount"]],
+      head: [["Date received", "Method", "Reference", "Amount"]],
       body: [
         [
-          `Payment towards invoice ${invoice.number}, ${invoice.period_label}`,
-          ngn(receipt.amount_kobo),
+          day(receipt.paid_at),
+          paymentMethod(receipt),
+          receipt.reference,
+          amount(receipt.amount_kobo),
         ],
       ],
-      columnStyles: { 1: { halign: "right", cellWidth: 40 } },
+      columnStyles: {
+        0: { cellWidth: 28 },
+        1: { cellWidth: 36 },
+        3: { halign: "right", cellWidth: 30 },
+      },
+      didParseCell: (data) => {
+        if (data.section === "head" && data.column.index === 3)
+          data.cell.styles.halign = "right"
+      },
     })
-    y = after() + 4
+    y = heading(`What invoice ${invoice.number} covers`, after() + 8)
+    y = itemTable(y, false) + 4
     const balance = balanceAfter(detail, receipt.id)
     const rows: Array<[string, string, boolean?]> = [
-      ["Amount received", ngn(receipt.amount_kobo), true],
-      ["Method", paymentMethod(receipt)],
-      ["Reference", receipt.reference],
+      ["Invoice total (VAT included)", ngn(total)],
+      ["This payment", ngn(receipt.amount_kobo), true],
     ]
     if (balance !== null)
       rows.push([
@@ -375,32 +496,35 @@ export async function downloadSubscriptionDocument(
       ])
     const excess = detail.overpayments.find((item) => item.receipt_id === receipt.id)
     if (excess) rows.push(["Beyond what was owed", excessNote(excess, ngn, day)])
-    y = figures(rows, y)
-    pdf
-      .setFont("helvetica", "normal")
-      .setFontSize(9)
-      .setTextColor(...INK)
-    pdf.text(
-      "Thank you. The statement of account shows this invoice's current balance.",
-      LEFT,
-      y + 8
+    y = figures(rows, y) + 8
+    paragraph(
+      `Thank you for your payment. This receipt confirms that ${issuer.name} received the amount above.`,
+      y
     )
   }
 
-  // Footer on every page.
+  // Footer on every page: company, registration and page number.
   const pages = pdf.getNumberOfPages()
   for (let page = 1; page <= pages; page += 1) {
     pdf.setPage(page)
     pdf
-      .setFont("helvetica", "normal")
+      .setDrawColor(...RULE)
+      .setLineWidth(0.3)
+      .line(LEFT, 280, RIGHT, 280)
+    pdf
+      .setFont("helvetica", "bold")
       .setFontSize(7.5)
+      .setTextColor(...INK)
+      .text(`${company} · ${WEBSITE}`, LEFT, 284.5)
+    pdf
+      .setFont("helvetica", "normal")
       .setTextColor(...MUTED)
-    pdf.text(
-      `Amounts in Nigerian naira (NGN) and include VAT. Generated ${day(new Date().toISOString())}.`,
-      LEFT,
-      288
-    )
-    pdf.text(`Page ${page} of ${pages}`, RIGHT, 288, { align: "right" })
+      .text(
+        `Amounts in Nigerian naira (NGN), VAT included. Generated ${day(new Date().toISOString())}.`,
+        LEFT,
+        288.5
+      )
+    pdf.text(`Page ${page} of ${pages}`, RIGHT, 288.5, { align: "right" })
   }
 
   const safe = (value: string) => value.replace(/[^a-zA-Z0-9-]/g, "-")
