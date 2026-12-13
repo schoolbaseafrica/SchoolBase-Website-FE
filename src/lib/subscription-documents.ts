@@ -32,14 +32,15 @@ const AMBER: Colour = [180, 83, 9]
 const RED: Colour = [185, 28, 28]
 const WHITE: Colour = [255, 255, 255]
 const WEBSITE = "schoolbase.africa"
+const FONT = "NotoSans"
 
-/** 1500000 -> "15,000.00" (the built-in PDF font has no naira sign). */
+/** 1500000 -> "15,000.00". */
 const amount = (kobo: number) =>
   (kobo / 100).toLocaleString("en-NG", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
-const ngn = (kobo: number) => `NGN ${amount(kobo)}`
+const ngn = (kobo: number) => `₦${amount(kobo)}`
 const signed = (kobo: number) => (kobo < 0 ? `-${amount(-kobo)}` : amount(kobo))
 const day = (value: string) =>
   new Date(
@@ -57,11 +58,18 @@ export async function downloadSubscriptionDocument(
   detail: SubscriptionDetail,
   kind: Kind
 ) {
-  const [{ jsPDF }, { autoTable }] = await Promise.all([
+  const [{ jsPDF }, { autoTable }, fonts] = await Promise.all([
     import("jspdf"),
     import("jspdf-autotable"),
+    import("./pdf-fonts"),
   ])
   const pdf = new jsPDF({ unit: "mm", format: "a4" })
+  // Noto Sans has the naira sign; the PDF built-in fonts do not.
+  pdf.addFileToVFS("NotoSans-Regular.ttf", fonts.NOTO_SANS_REGULAR)
+  pdf.addFont("NotoSans-Regular.ttf", FONT, "normal")
+  pdf.addFileToVFS("NotoSans-Bold.ttf", fonts.NOTO_SANS_BOLD)
+  pdf.addFont("NotoSans-Bold.ttf", FONT, "bold")
+  pdf.setFont(FONT, "normal")
   const { invoice } = detail
   if (kind === "receipt" && !detail.receipts.length)
     throw new Error("No payment has been received on this invoice yet")
@@ -75,6 +83,7 @@ export async function downloadSubscriptionDocument(
   const table = {
     theme: "striped" as const,
     styles: {
+      font: FONT,
       fontSize: 9,
       cellPadding: { top: 2.4, bottom: 2.4, left: 2.5, right: 2.5 },
       textColor: INK,
@@ -99,7 +108,7 @@ export async function downloadSubscriptionDocument(
   const heading = (text: string, y: number) => {
     y = room(y, 22)
     pdf
-      .setFont("helvetica", "bold")
+      .setFont(FONT, "bold")
       .setFontSize(10.5)
       .setTextColor(...INK)
       .text(text, LEFT, y)
@@ -124,7 +133,7 @@ export async function downloadSubscriptionDocument(
           { content: value, styles: { ...styles, halign: "right" as const } },
         ]
       }),
-      styles: { fontSize: 9.5, cellPadding: 2, textColor: INK },
+      styles: { font: FONT, fontSize: 9.5, cellPadding: 2, textColor: INK },
       margin: { left: 112, right: 210 - RIGHT },
     })
     return after()
@@ -133,7 +142,7 @@ export async function downloadSubscriptionDocument(
     const lines = pdf.splitTextToSize(text, WIDTH) as string[]
     y = room(y, lines.length * 4.5 + 2)
     pdf
-      .setFont("helvetica", "normal")
+      .setFont(FONT, "normal")
       .setFontSize(9)
       .setTextColor(...INK)
       .text(lines, LEFT, y)
@@ -156,7 +165,7 @@ export async function downloadSubscriptionDocument(
   }
   mark(LEFT - 2.7, 11, 17)
   pdf
-    .setFont("helvetica", "bold")
+    .setFont(FONT, "bold")
     .setFontSize(18)
     .setTextColor(...INK)
     .text("SchoolBase", LEFT + 15.5, 22.3)
@@ -164,13 +173,13 @@ export async function downloadSubscriptionDocument(
   // Seller details under the logo.
   let y = 33
   pdf
-    .setFont("helvetica", "bold")
+    .setFont(FONT, "bold")
     .setFontSize(9)
     .setTextColor(...INK)
     .text(issuer.name, LEFT, y)
   y += 4.4
   pdf
-    .setFont("helvetica", "normal")
+    .setFont(FONT, "normal")
     .setFontSize(8.5)
     .setTextColor(...MUTED)
   for (const text of [
@@ -211,13 +220,13 @@ export async function downloadSubscriptionDocument(
   const title =
     kind === "invoice" ? "INVOICE" : kind === "receipt" ? "RECEIPT" : "STATEMENT"
   pdf
-    .setFont("helvetica", "bold")
+    .setFont(FONT, "bold")
     .setFontSize(24)
     .setTextColor(...(kind === "statement" ? INK : BRAND))
     .text(title, RIGHT, 22.5, { align: "right" })
   if (kind === "statement")
     pdf
-      .setFont("helvetica", "normal")
+      .setFont(FONT, "normal")
       .setFontSize(9)
       .setTextColor(...MUTED)
       .text("OF ACCOUNT", RIGHT, 27.5, { align: "right" })
@@ -242,12 +251,12 @@ export async function downloadSubscriptionDocument(
   let metaY = kind === "statement" ? 34 : 31
   for (const [label, value] of meta) {
     pdf
-      .setFont("helvetica", "normal")
+      .setFont(FONT, "normal")
       .setFontSize(8.5)
       .setTextColor(...MUTED)
       .text(label, 146, metaY, { align: "right" })
     pdf
-      .setFont("helvetica", "bold")
+      .setFont(FONT, "bold")
       .setFontSize(9)
       .setTextColor(...INK)
     // Long values are shortened to fit beside their label.
@@ -274,7 +283,7 @@ export async function downloadSubscriptionDocument(
               ? { text: "OVERDUE", colour: RED }
               : { text: "DUE", colour: AMBER }
   if (pill) {
-    pdf.setFont("helvetica", "bold").setFontSize(8)
+    pdf.setFont(FONT, "bold").setFontSize(8)
     const pillWidth = pdf.getTextWidth(pill.text) + 7
     pdf
       .setFillColor(...pill.colour)
@@ -296,19 +305,19 @@ export async function downloadSubscriptionDocument(
   const forLabel =
     kind === "receipt" ? "RECEIVED FROM" : kind === "statement" ? "ACCOUNT" : "BILLED TO"
   pdf
-    .setFont("helvetica", "bold")
+    .setFont(FONT, "bold")
     .setFontSize(8)
     .setTextColor(...MUTED)
     .text(forLabel, LEFT, y + 3)
   pdf
-    .setFont("helvetica", "bold")
+    .setFont(FONT, "bold")
     .setFontSize(12)
     .setTextColor(...INK)
   const schoolLines = (pdf.splitTextToSize(school, 100) as string[]).slice(0, 2)
   pdf.text(schoolLines, LEFT, y + 9)
   const whatY = y + 9 + schoolLines.length * 5 + 0.5
   pdf
-    .setFont("helvetica", "normal")
+    .setFont(FONT, "normal")
     .setFontSize(9)
     .setTextColor(...MUTED)
   const whatLines = (
@@ -341,12 +350,12 @@ export async function downloadSubscriptionDocument(
       pdf.setDrawColor(...(last ? INK : RULE)).setFillColor(...(last ? INK : WHITE))
       pdf.roundedRect(x, y, boxWidth, 18, 1.5, 1.5, last ? "FD" : "D")
       pdf
-        .setFont("helvetica", "bold")
+        .setFont(FONT, "bold")
         .setFontSize(7.5)
         .setTextColor(...(last ? WHITE : MUTED))
         .text(label, x + 4, y + 6)
       pdf
-        .setFont("helvetica", "bold")
+        .setFont(FONT, "bold")
         .setFontSize(12)
         .setTextColor(...(last ? WHITE : INK))
         .text(value, x + 4, y + 13.5)
@@ -365,12 +374,12 @@ export async function downloadSubscriptionDocument(
     pdf.setFillColor(...PANEL).setDrawColor(...RULE)
     pdf.roundedRect(122, y - 1, RIGHT - 122, 22, 2, 2, "FD")
     pdf
-      .setFont("helvetica", "bold")
+      .setFont(FONT, "bold")
       .setFontSize(8)
       .setTextColor(...MUTED)
       .text(headline[0], RIGHT - 5, y + 5, { align: "right" })
     pdf
-      .setFont("helvetica", "bold")
+      .setFont(FONT, "bold")
       .setFontSize(16)
       .setTextColor(...(kind === "receipt" ? GREEN : INK))
       .text(ngn(headline[1]), RIGHT - 5, y + 13, { align: "right" })
@@ -382,7 +391,7 @@ export async function downloadSubscriptionDocument(
           : null
     if (under)
       pdf
-        .setFont("helvetica", "normal")
+        .setFont(FONT, "normal")
         .setFontSize(8)
         .setTextColor(...MUTED)
         .text(under, RIGHT - 5, y + 18, { align: "right" })
@@ -552,15 +561,15 @@ export async function downloadSubscriptionDocument(
       .setLineWidth(0.3)
       .line(LEFT, 280, RIGHT, 280)
     pdf
-      .setFont("helvetica", "bold")
+      .setFont(FONT, "bold")
       .setFontSize(7.5)
       .setTextColor(...INK)
       .text(`${company} · ${WEBSITE}`, LEFT, 284.5)
     pdf
-      .setFont("helvetica", "normal")
+      .setFont(FONT, "normal")
       .setTextColor(...MUTED)
       .text(
-        `Amounts in Nigerian naira (NGN), VAT included. Generated ${day(new Date().toISOString())}.`,
+        `Amounts in Nigerian naira (₦), VAT included. Generated ${day(new Date().toISOString())}.`,
         LEFT,
         288.5
       )
