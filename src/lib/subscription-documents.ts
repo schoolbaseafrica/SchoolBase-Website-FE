@@ -3,13 +3,13 @@
 // each payment. The same file is used by the school app and the platform
 // console; the money logic is in subscription-ledger.ts.
 import {
-  DEFAULT_ISSUER,
   adjustedTotal,
   adjustedVat,
   awaitingRefund,
   balanceAfter,
   excessNote,
   invoiceItems,
+  issuerOf,
   ledger,
   paymentMethod,
   refunded,
@@ -72,7 +72,7 @@ export async function downloadSubscriptionDocument(
   if (kind === "receipt" && !receipt)
     throw new Error("That payment was not found on this invoice")
   const school = invoice.school_name ?? "Your school"
-  const issuer = { ...DEFAULT_ISSUER, ...detail.issuer }
+  const issuer = issuerOf(detail)
   const company = [issuer.name, issuer.rc_number ? `RC ${issuer.rc_number}` : null]
     .filter(Boolean)
     .join(" · ")

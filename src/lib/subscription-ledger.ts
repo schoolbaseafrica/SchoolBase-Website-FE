@@ -292,6 +292,21 @@ export const DEFAULT_ISSUER: NonNullable<SubscriptionDetail["issuer"]> = {
   vat_number: null,
 }
 
+/**
+ * The seller to print. SchoolBase's RC number is filled in only for SchoolBase's
+ * own name: another issuer without one is shown without an RC number.
+ */
+export function issuerOf(detail: Pick<SubscriptionDetail, "issuer">) {
+  const issuer = detail.issuer
+  if (!issuer) return DEFAULT_ISSUER
+  return {
+    ...issuer,
+    rc_number:
+      issuer.rc_number ??
+      (issuer.name === DEFAULT_ISSUER.name ? DEFAULT_ISSUER.rc_number : null),
+  }
+}
+
 /** "VAT (7.5%)", or "VAT" when the rate is unknown. */
 export function vatLabel(invoice: SubscriptionDetail["invoice"]): string {
   const rate = invoice.vat_rate_bp
