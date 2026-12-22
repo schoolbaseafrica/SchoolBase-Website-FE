@@ -240,6 +240,20 @@ function AllowanceSection({
             No price set yet. Until one is, schools cannot buy a top-up.
           </p>
         )}
+        {typeof data.next_call_usd === "number" && (
+          <p className="mt-3 text-sm text-slate-600">
+            On the current model, a school is shown &ldquo;used up&rdquo; once less than{" "}
+            {dollars(data.next_call_usd)} is left: what the largest call could cost.
+          </p>
+        )}
+        {data.price &&
+          typeof data.next_call_usd === "number" &&
+          data.price.budget_usd < data.next_call_usd && (
+            <p role="alert" className="mt-2 text-sm font-semibold text-amber-800">
+              One top-up buys less than that, so a school with only one top-up cannot use
+              the assistant. Raise the model budget.
+            </p>
+          )}
       </div>
       {admin ? (
         <TopupPriceForm current={data.price} />
