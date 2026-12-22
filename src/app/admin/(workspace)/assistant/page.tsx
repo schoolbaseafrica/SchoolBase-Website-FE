@@ -17,6 +17,23 @@ export const metadata: Metadata = {
 const dollars = (value: number) =>
   `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
+/** Spend as recorded: cents, or up to six decimals under a dollar so small spend shows. Never rounded up. */
+const spend = (value: number) =>
+  `$${value.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: value > 0 && value < 1 ? 6 : 2,
+    roundingMode: "trunc",
+  })}`
+
+/** The share used, never rounded up: one decimal from 1%, up to four below it. */
+const share = (spent: number, allowance: number) => {
+  const value = Math.min(100, (spent / allowance) * 100)
+  return {
+    value,
+    label: `${value.toLocaleString("en-US", { maximumFractionDigits: value >= 1 ? 1 : 4, roundingMode: "trunc" })}%`,
+  }
+}
+
 const lagosToday = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date())
 
@@ -272,9 +289,10 @@ function AllowanceSection({
                   {school.allowance_usd > 0 ? dollars(school.allowance_usd) : "None"}
                 </td>
                 <td className="p-4">
-                  {dollars(school.spent_usd)}
-                  {school.allowance_usd > 0 &&
-                    ` (${Math.min(100, Math.floor((school.spent_usd / school.allowance_usd) * 100))}%)`}
+                  {spend(school.spent_usd)}
+                  {school.allowance_usd > 0 && (
+                    <UsedBar {...share(school.spent_usd, school.allowance_usd)} />
+                  )}
                 </td>
                 <td className="p-4">
                   {school.ends_before ? lastDay(school.ends_before) : "—"}
@@ -341,5 +359,27 @@ function AllowanceSection({
         <p className="mt-3 text-sm text-slate-600">No price set yet.</p>
       )}
     </>
+  )
+}
+
+function UsedBar({ value, label }: { value: number; label: string }) {
+  return (
+    <span className="mt-1 flex items-center gap-2">
+      <span
+        role="progressbar"
+        aria-label="Allowance used"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        aria-valuetext={label}
+        className="block h-1.5 w-28 overflow-hidden rounded-full bg-slate-200"
+      >
+        <span
+          className={`block h-full rounded-full ${value >= 75 ? "bg-amber-500" : "bg-red-600"}`}
+          style={{ width: `${value}%` }}
+        />
+      </span>
+      <span className="text-xs text-slate-600">{label}</span>
+    </span>
   )
 }
