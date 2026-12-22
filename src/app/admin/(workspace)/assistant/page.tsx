@@ -195,7 +195,8 @@ export default async function Page() {
       <p className="mt-2 text-slate-600">
         A school uses the assistant only from an allowance: a top-up it buys, or one given
         here. Each counts from the start of its term until the next term begins. Schools
-        see only the percentage used.
+        see only the percentage used. A call starts while any allowance is left, so a
+        school can go over by at most one call; SchoolBase bears that.
       </p>
       {allowance ? (
         <AllowanceSection
@@ -240,20 +241,6 @@ function AllowanceSection({
             No price set yet. Until one is, schools cannot buy a top-up.
           </p>
         )}
-        {typeof data.next_call_usd === "number" && (
-          <p className="mt-3 text-sm text-slate-600">
-            On the current model, a school is shown &ldquo;used up&rdquo; once less than{" "}
-            {dollars(data.next_call_usd)} is left: what the largest call could cost.
-          </p>
-        )}
-        {data.price &&
-          typeof data.next_call_usd === "number" &&
-          data.price.budget_usd < data.next_call_usd && (
-            <p role="alert" className="mt-2 text-sm font-semibold text-amber-800">
-              One top-up buys less than that, so a school with only one top-up cannot use
-              the assistant. Raise the model budget.
-            </p>
-          )}
       </div>
       {admin ? (
         <TopupPriceForm current={data.price} />

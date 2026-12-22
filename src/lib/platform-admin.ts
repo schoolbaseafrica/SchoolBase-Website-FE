@@ -457,11 +457,6 @@ export type AgentAllowancePage = {
     updated_at: string
     updated_by: string | null
   } | null
-  /**
-   * What a school must have left, in dollars, for the largest call on the
-   * current model; below it the school is shown "used up". Null: no model.
-   */
-  next_call_usd?: number | null
   history: Array<{
     occurred_at: string
     reason: string
