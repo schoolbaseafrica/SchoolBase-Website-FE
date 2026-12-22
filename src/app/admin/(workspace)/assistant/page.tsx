@@ -1,5 +1,12 @@
 import type { Metadata } from "next"
-import { formatTime, platformRequest, type AgentModelPage } from "@/lib/platform-admin"
+import {
+  formatTime,
+  naira,
+  platformRequest,
+  type AgentAllowancePage,
+  type AgentModelPage,
+} from "@/lib/platform-admin"
+import { GrantForm, TopupPriceForm } from "./allowance-forms"
 import { AgentModelForm } from "./model-form"
 
 export const metadata: Metadata = {
@@ -10,14 +17,32 @@ export const metadata: Metadata = {
 const dollars = (value: number) =>
   `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
+const lagosToday = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date())
+
+/** The last day an allowance counts: the day before it stops. */
+const lastDay = (endsBefore: string) =>
+  new Date(Date.parse(`${endsBefore}T00:00:00Z`) - 86_400_000).toLocaleDateString(
+    "en-GB",
+    { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }
+  )
+
+const priceText = (price: {
+  price_kobo: number
+  vat_rate_bp: number
+  budget_usd: number
+}) =>
+  `${naira(price.price_kobo)} with ${price.vat_rate_bp / 100}% VAT included, buying ${dollars(price.budget_usd)} of model use`
+
 /**
  * The AI assistant's model, one choice for every school. Schools never see
  * this list: each school only has the assistant switched on or off.
  */
 export default async function Page() {
-  const [me, data] = await Promise.all([
+  const [me, data, allowance] = await Promise.all([
     platformRequest<{ role: string }>("/operators/me"),
     platformRequest<AgentModelPage>("/agent-model").catch(() => null),
+    platformRequest<AgentAllowancePage>("/agent-allowance").catch(() => null),
   ])
   if (!data)
     return (
@@ -141,7 +166,7 @@ export default async function Page() {
         </p>
       )}
 
-      <h2 className="mt-10 text-xl font-bold">Changes</h2>
+      <h2 className="mt-10 text-xl font-bold">Model changes</h2>
       {data.history.length ? (
         <ul className="mt-3 space-y-2 text-sm">
           {data.history.map((event) => (
@@ -165,6 +190,155 @@ export default async function Page() {
       ) : (
         <p className="mt-3 text-sm text-slate-600">No changes yet.</p>
       )}
+
+      <h2 className="mt-12 text-2xl font-bold">Allowances and top-ups</h2>
+      <p className="mt-2 text-slate-600">
+        A school uses the assistant only from an allowance: a top-up it buys, or one given
+        here. Each counts from the start of its term until the next term begins. Schools
+        see only the percentage used.
+      </p>
+      {allowance ? (
+        <AllowanceSection
+          data={allowance}
+          admin={me.role === "platform_admin"}
+          today={lagosToday()}
+        />
+      ) : (
+        <p role="alert" className="mt-3">
+          Allowances could not be loaded. Reload and try again.
+        </p>
+      )}
     </section>
+  )
+}
+
+function AllowanceSection({
+  data,
+  admin,
+  today,
+}: {
+  data: AgentAllowancePage
+  admin: boolean
+  today: string
+}) {
+  return (
+    <>
+      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+        <h3 className="text-sm font-semibold tracking-wide text-slate-500 uppercase">
+          Top-up price
+        </h3>
+        {data.price ? (
+          <>
+            <p className="mt-2 text-xl font-bold">{priceText(data.price)}</p>
+            <p className="mt-1 text-sm text-slate-600">
+              Set by {data.price.updated_by ?? "an operator"},{" "}
+              {formatTime(data.price.updated_at)}: {data.price.reason}
+            </p>
+          </>
+        ) : (
+          <p className="mt-2 text-amber-800">
+            No price set yet. Until one is, schools cannot buy a top-up.
+          </p>
+        )}
+      </div>
+      {admin ? (
+        <TopupPriceForm current={data.price} />
+      ) : (
+        <p className="mt-4 text-sm text-slate-600">
+          Only a Platform admin can set the price or give allowances.
+        </p>
+      )}
+
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <table className="w-full text-left text-sm">
+          <caption className="p-4 text-left text-sm text-slate-600">
+            Schools with the assistant on, and the allowance counting today. A bought
+            top-up counts once its invoice is paid.
+          </caption>
+          <thead className="border-y border-slate-200 bg-slate-50">
+            <tr>
+              <th className="p-4">School</th>
+              <th className="p-4">Allowance</th>
+              <th className="p-4">Used</th>
+              <th className="p-4">Counts until</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.schools.map((school) => (
+              <tr key={school.slug} className="border-b border-slate-100 last:border-0">
+                <td className="p-4 font-semibold">{school.name}</td>
+                <td className="p-4">
+                  {school.allowance_usd > 0 ? dollars(school.allowance_usd) : "None"}
+                </td>
+                <td className="p-4">
+                  {dollars(school.spent_usd)}
+                  {school.allowance_usd > 0 &&
+                    ` (${Math.min(100, Math.floor((school.spent_usd / school.allowance_usd) * 100))}%)`}
+                </td>
+                <td className="p-4">
+                  {school.ends_before ? lastDay(school.ends_before) : "—"}
+                </td>
+              </tr>
+            ))}
+            {!data.schools.length && (
+              <tr>
+                <td className="p-4 text-slate-600" colSpan={4}>
+                  No school has the assistant switched on.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {admin && <GrantForm schools={data.schools} today={today} />}
+
+      <h3 className="mt-8 text-lg font-bold">Recent allowances</h3>
+      {data.grants.length ? (
+        <ul className="mt-3 space-y-2 text-sm">
+          {data.grants.map((grant) => (
+            <li
+              key={grant.id}
+              className="rounded-xl border border-slate-200 bg-white p-3"
+            >
+              <span className="font-semibold">
+                {grant.school}: {dollars(grant.budget_usd)}, {grant.starts_on} to{" "}
+                {lastDay(grant.ends_before)}
+              </span>
+              <span className="block text-slate-600">
+                {grant.invoice_id
+                  ? `Top-up bought${grant.term_label ? ` for ${grant.term_label}` : ""}, invoice ${grant.invoice_number ?? ""}`
+                  : `Given by ${grant.granted_by ?? "an operator"}: ${grant.reason ?? ""}`}
+                , {formatTime(grant.created_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-slate-600">No allowances yet.</p>
+      )}
+
+      <h3 className="mt-8 text-lg font-bold">Price changes</h3>
+      {data.history.length ? (
+        <ul className="mt-3 space-y-2 text-sm">
+          {data.history.map((event) => (
+            <li
+              key={event.occurred_at}
+              className="rounded-xl border border-slate-200 bg-white p-3"
+            >
+              <span className="font-semibold">
+                {event.before_value ? priceText(event.before_value) : "None"} →{" "}
+                {priceText(event.after_value)}
+              </span>
+              <span className="block text-slate-600">
+                {event.actor ?? "An operator"}, {formatTime(event.occurred_at)}:{" "}
+                {event.reason}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-slate-600">No price set yet.</p>
+      )}
+    </>
   )
 }

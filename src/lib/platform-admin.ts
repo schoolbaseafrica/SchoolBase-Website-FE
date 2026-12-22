@@ -445,3 +445,46 @@ export type AgentModelPage = {
     after_value: { model: string; effort: string }
   }>
 }
+
+/** What schools pay for the assistant: a top-up price and each school's term allowance. */
+export type AgentAllowancePage = {
+  /** Null until a platform admin sets it; until then no school can buy. */
+  price: {
+    price_kobo: number
+    vat_rate_bp: number
+    budget_usd: number
+    reason: string
+    updated_at: string
+    updated_by: string | null
+  } | null
+  history: Array<{
+    occurred_at: string
+    reason: string
+    actor: string | null
+    before_value: { price_kobo: number; vat_rate_bp: number; budget_usd: number } | null
+    after_value: { price_kobo: number; vat_rate_bp: number; budget_usd: number }
+  }>
+  /** Schools with the assistant on, and their allowance counting today. */
+  schools: Array<{
+    slug: string
+    name: string
+    allowance_usd: number
+    spent_usd: number
+    since: string | null
+    ends_before: string | null
+  }>
+  grants: Array<{
+    id: string
+    slug: string
+    school: string
+    budget_usd: number
+    starts_on: string
+    ends_before: string
+    term_label: string | null
+    invoice_id: string | null
+    invoice_number: string | null
+    reason: string | null
+    granted_by: string | null
+    created_at: string
+  }>
+}

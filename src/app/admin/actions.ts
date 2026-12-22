@@ -827,3 +827,83 @@ export async function setAgentModel(
   revalidatePath("/admin/assistant")
   return "Saved. Schools with the assistant use it within about two minutes."
 }
+
+/** Set what one assistant top-up costs a school, and what it buys (platform admins). */
+export async function setAgentTopupPrice(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const naira = Number(String(form.get("price_naira") || "").replace(/,/g, ""))
+  const vatPercent = Number(form.get("vat_percent"))
+  const budget = Number(form.get("budget_usd"))
+  const reason = String(form.get("reason") || "").trim()
+  const priceKobo = Math.round(naira * 100)
+  const vatBp = Math.round(vatPercent * 100)
+  if (!Number.isFinite(naira) || priceKobo < 10_000 || priceKobo > 100_000_000)
+    return "Enter a price from ₦100 to ₦1,000,000."
+  if (!Number.isFinite(vatPercent) || vatBp < 0 || vatBp > 10_000)
+    return "Enter a VAT rate from 0 to 100%."
+  if (!Number.isFinite(budget) || budget <= 0 || budget > 1000)
+    return "Enter a model budget above $0 and up to $1,000."
+  if (!reason || reason.length > 1000) return "Enter a reason of up to 1,000 characters."
+  try {
+    await platformRequest("/agent-allowance/price", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        price_kobo: priceKobo,
+        vat_rate_bp: vatBp,
+        budget_usd: budget,
+        reason,
+      }),
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ""
+    return message.includes("already")
+      ? "That is already the top-up price."
+      : error instanceof PlatformRequestError && error.detail
+        ? error.detail
+        : "The price could not be saved. Reload and try again."
+  }
+  revalidatePath("/admin/assistant")
+  return "Saved. Top-ups asked for from now on use this price."
+}
+
+/** Give a school an assistant allowance without charge (platform admins). */
+export async function grantAgentAllowance(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const slug = String(form.get("school") || "")
+  const budget = Number(form.get("budget_usd"))
+  const startsOn = String(form.get("starts_on") || "")
+  const endsBefore = String(form.get("ends_before") || "")
+  const reason = String(form.get("reason") || "").trim()
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return "Choose a school."
+  if (!Number.isFinite(budget) || budget <= 0 || budget > 1000)
+    return "Enter a model budget above $0 and up to $1,000."
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || !/^\d{4}-\d{2}-\d{2}$/.test(endsBefore))
+    return "Enter the first and last day."
+  if (!reason || reason.length > 1000) return "Enter a reason of up to 1,000 characters."
+  try {
+    await platformRequest(`/agent-allowance/schools/${encodeURIComponent(slug)}/grants`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      // The form asks for the last day; the platform counts up to the day after.
+      body: JSON.stringify({
+        budget_usd: budget,
+        starts_on: startsOn,
+        ends_before: new Date(Date.parse(`${endsBefore}T00:00:00Z`) + 86_400_000)
+          .toISOString()
+          .slice(0, 10),
+        reason,
+      }),
+    })
+  } catch (error) {
+    return error instanceof PlatformRequestError && error.detail
+      ? error.detail
+      : "The allowance could not be given. Reload and try again."
+  }
+  revalidatePath("/admin/assistant")
+  return "Given. The school can use the assistant now."
+}
