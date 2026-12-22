@@ -800,3 +800,30 @@ export async function markOverpaymentRefunded(
   revalidatePath("/admin/billing", "layout")
   return null
 }
+
+/** Choose the AI assistant's model for every school (platform admins). */
+export async function setAgentModel(
+  _state: string | null,
+  form: FormData
+): Promise<string | null> {
+  const model = String(form.get("model") || "")
+  const effort = String(form.get("effort") || "")
+  const reason = String(form.get("reason") || "").trim()
+  if (!/^[a-z0-9.-]{1,80}$/.test(model) || !/^[a-z]{1,20}$/.test(effort))
+    return "Choose a model and an effort."
+  if (!reason || reason.length > 1000) return "Enter a reason of up to 1,000 characters."
+  try {
+    await platformRequest("/agent-model", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model, effort, reason }),
+    })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ""
+    return message.includes("already")
+      ? "That is already the assistant\u2019s model."
+      : "The change could not be saved. Reload and try again."
+  }
+  revalidatePath("/admin/assistant")
+  return "Saved. Schools with the assistant use it within about two minutes."
+}

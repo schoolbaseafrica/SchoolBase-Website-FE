@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/admin/infrastructure", label: "Infrastructure" },
   { href: "/admin/billing", label: "Billing" },
   { href: "/admin/teacher-profiles", label: "Teacher profiles" },
+  { href: "/admin/assistant", label: "AI assistant" },
 ]
 
 /** The operator console's sections; Platform users only for platform admins. */

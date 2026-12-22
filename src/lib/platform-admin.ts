@@ -409,3 +409,37 @@ export function formatMetric(metric: Metric) {
   if (metric.metric.endsWith("_ms")) return `${metric.value.toFixed(0)} ms`
   return metric.value.toLocaleString("en-NG")
 }
+
+/** The AI assistant's model, chosen once for every school. */
+export type AgentModelOption = {
+  model: string
+  provider: string
+  label: string
+  input_per_million: number
+  output_per_million: number
+  evaluation: {
+    hard_checks: string
+    soft_checks: string
+    cost_of_27_runs: number
+    p90_seconds: number
+  }
+}
+
+export type AgentModelPage = {
+  models: AgentModelOption[]
+  efforts: string[]
+  current: {
+    model: string
+    effort: string
+    reason: string
+    updated_at: string
+    updated_by: string | null
+  } | null
+  history: Array<{
+    occurred_at: string
+    reason: string
+    actor: string | null
+    before_value: { model: string; effort: string } | null
+    after_value: { model: string; effort: string }
+  }>
+}
