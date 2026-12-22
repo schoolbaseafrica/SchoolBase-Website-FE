@@ -27,14 +27,29 @@ export default async function Page() {
     )
   const label = (model: string) =>
     data.models.find((item) => item.model === model)?.label ?? model
+  const providerOf = (model: string) =>
+    data.models.find((item) => item.model === model)?.provider === "openai"
+      ? ("openai" as const)
+      : ("anthropic" as const)
   return (
     <section className="max-w-5xl">
       <h1 className="text-3xl font-bold">AI assistant</h1>
       <p className="mt-2 text-slate-600">
         The model the assistant uses at every school with the assistant switched on.
         Schools see only whether they have the assistant, never the model. Each listed
-        model passed the assistant&apos;s evaluation set; a school also needs that
-        provider&apos;s key in its settings.
+        model passed the assistant&apos;s evaluation set. Every school&apos;s calls go
+        through the platform with SchoolBase&apos;s own key; schools never hold one.
+      </p>
+      <p className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+        {(["anthropic", "openai"] as const).map((provider) => (
+          <span
+            key={provider}
+            className={`rounded-full px-3 py-1 ${data.keys[provider] ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}
+          >
+            {provider === "anthropic" ? "Anthropic" : "OpenAI"} key:{" "}
+            {data.keys[provider] ? "set" : "not set"}
+          </span>
+        ))}
       </p>
 
       <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
@@ -53,6 +68,13 @@ export default async function Page() {
               Chosen by {data.current.updated_by ?? "an operator"},{" "}
               {formatTime(data.current.updated_at)}: {data.current.reason}
             </p>
+            {!data.keys[providerOf(data.current.model)] && (
+              <p role="alert" className="mt-2 text-sm font-semibold text-amber-800">
+                SchoolBase&apos;s key for this model&apos;s provider is not set on the
+                platform, so the assistant refuses at every school. Add it in the
+                platform&apos;s settings.
+              </p>
+            )}
           </>
         ) : (
           <p className="mt-2 text-amber-800">

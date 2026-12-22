@@ -426,6 +426,8 @@ export type AgentModelOption = {
 }
 
 export type AgentModelPage = {
+  /** Whether SchoolBase's own key for each provider is set on the platform. */
+  keys: { anthropic: boolean; openai: boolean }
   models: AgentModelOption[]
   efforts: string[]
   current: {
