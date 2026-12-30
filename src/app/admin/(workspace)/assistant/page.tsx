@@ -5,6 +5,7 @@ import {
   platformRequest,
   type AgentAllowancePage,
   type AgentModelPage,
+  type AgentPilotPage,
 } from "@/lib/platform-admin"
 import { GrantForm, TopupPriceForm } from "./allowance-forms"
 import { AgentModelForm } from "./model-form"
@@ -56,10 +57,11 @@ const priceText = (price: {
  * this list: each school only has the assistant switched on or off.
  */
 export default async function Page() {
-  const [me, data, allowance] = await Promise.all([
+  const [me, data, allowance, pilot] = await Promise.all([
     platformRequest<{ role: string }>("/operators/me"),
     platformRequest<AgentModelPage>("/agent-model").catch(() => null),
     platformRequest<AgentAllowancePage>("/agent-allowance").catch(() => null),
+    platformRequest<AgentPilotPage>("/agent-pilot").catch(() => null),
   ])
   if (!data)
     return (
@@ -226,6 +228,20 @@ export default async function Page() {
           Allowances could not be loaded. Reload and try again.
         </p>
       )}
+
+      <h2 className="mt-10 text-xl font-bold">Pilot results</h2>
+      <p className="mt-2 text-slate-600">
+        What staff did with the assistant&apos;s drafts over each school&apos;s last 30
+        days. A kind passes once at least 20 drafts were decided and 70% of them were
+        approved unchanged or with small edits. Schools send numbers only, once an hour.
+      </p>
+      {pilot ? (
+        <PilotSection rows={pilot.schools} />
+      ) : (
+        <p role="alert" className="mt-3">
+          Pilot results could not be loaded. Reload and try again.
+        </p>
+      )}
     </section>
   )
 }
@@ -359,6 +375,106 @@ function AllowanceSection({
         <p className="mt-3 text-sm text-slate-600">No price set yet.</p>
       )}
     </>
+  )
+}
+
+const KIND_LABELS: Record<string, string> = {
+  report_remark: "Report remarks",
+  event_notice: "Notices",
+  lesson_note: "Lesson notes",
+  assignment: "Assignments",
+  cbt_questions: "Test questions",
+  fee_draft: "Fees and discounts",
+}
+
+const kindLabel = (kind: string) => KIND_LABELS[kind] ?? kind.replaceAll("_", " ")
+
+const VERDICTS: Record<string, { label: string; className: string }> = {
+  pass: { label: "Passes", className: "bg-emerald-100 text-emerald-900" },
+  not_yet: { label: "Not yet", className: "bg-amber-100 text-amber-900" },
+  too_few: { label: "Too few drafts", className: "bg-slate-100 text-slate-700" },
+}
+
+const reviewTime = (seconds: number | null) =>
+  seconds === null
+    ? "—"
+    : seconds < 90
+      ? `${seconds}s`
+      : `${Math.round(seconds / 60).toLocaleString("en-US")} min`
+
+function PilotSection({ rows }: { rows: AgentPilotPage["schools"] }) {
+  return (
+    <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <table className="w-full text-left text-sm">
+        <caption className="p-4 text-left text-sm text-slate-600">
+          Approved counts include any that failed to save. Small edits include drafts
+          approved unchanged. Time saved is an estimate: typing at 30 words a minute, less
+          review time.
+        </caption>
+        <thead className="border-y border-slate-200 bg-slate-50">
+          <tr>
+            <th className="p-4">School</th>
+            <th className="p-4">Kind</th>
+            <th className="p-4">Drafts made</th>
+            <th className="p-4">Approved</th>
+            <th className="p-4">Small edits</th>
+            <th className="p-4">Rejected</th>
+            <th className="p-4">Review time</th>
+            <th className="p-4">Model cost</th>
+            <th className="p-4">Time saved</th>
+            <th className="p-4">Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const verdict = VERDICTS[row.verdict] ?? VERDICTS.too_few
+            return (
+              <tr
+                key={`${row.school_slug}-${row.kind}`}
+                className="border-b border-slate-100 last:border-0"
+              >
+                <td className="p-4 font-semibold">{row.school_name}</td>
+                <td className="p-4">{kindLabel(row.kind)}</td>
+                <td className="p-4">{row.drafts.toLocaleString("en-US")}</td>
+                <td className="p-4">
+                  {row.approved.toLocaleString("en-US")}
+                  {row.save_failures > 0 && (
+                    <span className="block text-xs text-red-700">
+                      {row.save_failures} failed to save
+                    </span>
+                  )}
+                </td>
+                <td className="p-4">{row.small_edits.toLocaleString("en-US")}</td>
+                <td className="p-4">{row.rejected.toLocaleString("en-US")}</td>
+                <td className="p-4">{reviewTime(row.median_review_seconds)}</td>
+                <td className="p-4">{spend(row.cost_usd)}</td>
+                <td className="p-4">
+                  {Math.round(row.estimated_minutes_saved).toLocaleString("en-US")} min
+                </td>
+                <td className="p-4">
+                  <span
+                    className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${verdict.className}`}
+                  >
+                    {verdict.label}
+                  </span>
+                  <span className="mt-1 block text-xs text-slate-500">
+                    {formatTime(row.reported_at)}
+                  </span>
+                </td>
+              </tr>
+            )
+          })}
+          {!rows.length && (
+            <tr>
+              <td className="p-4 text-slate-600" colSpan={10}>
+                No school has sent pilot results yet. A school sends them once its staff
+                have used the assistant.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

@@ -447,6 +447,29 @@ export type AgentModelPage = {
 }
 
 /** What schools pay for the assistant: a top-up price and each school's term allowance. */
+/** Each school's latest pilot numbers per kind of draft (plan §12, B). */
+export type AgentPilotPage = {
+  schools: Array<{
+    school_slug: string
+    school_name: string
+    kind: string
+    window_days: number
+    drafts: number
+    approved: number
+    unchanged: number
+    small_edits: number
+    rejected: number
+    expired: number
+    save_failures: number
+    median_review_seconds: number | null
+    cost_usd: number
+    estimated_minutes_saved: number
+    verdict: "pass" | "not_yet" | "too_few"
+    reported_at: string
+    received_at: string
+  }>
+}
+
 export type AgentAllowancePage = {
   /** Null until a platform admin sets it; until then no school can buy. */
   price: {
