@@ -232,8 +232,9 @@ export default async function Page() {
       <h2 className="mt-10 text-xl font-bold">Pilot results</h2>
       <p className="mt-2 text-slate-600">
         What staff did with the assistant&apos;s drafts over each school&apos;s last 30
-        days. A kind passes once at least 20 drafts were decided and 70% of them were
-        approved unchanged or with small edits. Schools send numbers only, once an hour.
+        days. A kind passes once at least 20 drafts were decided and 70% of all drafts
+        made, including any still waiting, were approved unchanged or with under 30% of
+        their characters changed. Schools send numbers only, once an hour.
       </p>
       {pilot ? (
         <PilotSection rows={pilot.schools} />
@@ -383,7 +384,7 @@ const KIND_LABELS: Record<string, string> = {
   event_notice: "Notices",
   lesson_note: "Lesson notes",
   assignment: "Assignments",
-  cbt_questions: "Test questions",
+  cbt_question: "Test questions",
   fee_draft: "Fees and discounts",
 }
 
