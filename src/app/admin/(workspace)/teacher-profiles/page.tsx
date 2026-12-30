@@ -470,7 +470,7 @@ export default async function Page({
 
       <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
         <h2 className="text-xl font-bold">All profiles ({profiles.total})</h2>
-        <form className="flex gap-2">
+        <form method="get" className="flex gap-2">
           <input
             name="q"
             defaultValue={q}

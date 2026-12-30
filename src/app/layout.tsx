@@ -1,4 +1,6 @@
 import type { Metadata } from "next"
+import { EarlyFormGuard } from "@/components/forms/early-form-guard"
+import { FormsReady } from "@/components/forms/forms-ready"
 import { Outfit } from "next/font/google"
 import "./globals.css"
 import { GeneralQueryProvider } from "@/providers/general-query-provider"
@@ -80,9 +82,13 @@ export default function RootLayout({
   return (
     <GeneralQueryProvider>
       <html lang="en">
+        <head>
+          <EarlyFormGuard />
+        </head>
         <body className={`${outfit.variable} font-outfit antialiased`}>
           {children}
           <Toaster position="bottom-right" richColors />
+          <FormsReady />
         </body>
       </html>
     </GeneralQueryProvider>
