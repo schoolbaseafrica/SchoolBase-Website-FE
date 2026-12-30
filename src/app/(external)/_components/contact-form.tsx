@@ -71,7 +71,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form method="post" onSubmit={handleSubmit}>
       <AnimatedList className="space-y-4" stagger={0.1}>
         <AnimatedListItem>
           <div>

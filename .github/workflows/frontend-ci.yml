@@ -35,6 +35,7 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run check-format
       - run: pnpm run check-types
+      - run: pnpm run test
       - name: Check for vulnerabilities
         run: |
           echo "Checking for high/critical vulnerabilities..."
@@ -67,6 +68,7 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run check-format
       - run: pnpm run check-types
+      - run: pnpm run test
       - name: Check for vulnerabilities
         run: |
           echo "Checking for high/critical vulnerabilities..."

@@ -98,7 +98,7 @@ const WaitlistFormModal: React.FC<{
           </div>
         ) : (
           <>
-            <form className="mt-4 space-y-3" onSubmit={handleSubmit}>
+            <form method="post" className="mt-4 space-y-3" onSubmit={handleSubmit}>
               {!!localError && (
                 <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600">
                   {localError || "Something went wrong."}

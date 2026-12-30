@@ -57,7 +57,7 @@ export default function ResourceContactForm({ articleId }: Props) {
         </AnimatedListItem>
 
         <AnimatedListItem>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+          <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div className="space-y-1">
               <Label htmlFor="fullName">Name</Label>
               <Input

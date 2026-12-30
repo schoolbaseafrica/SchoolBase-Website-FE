@@ -5,8 +5,10 @@
  *    early on a slow phone), would send itself to the page's URL with every
  *    field in the query string: `/login?email=…&password=…`, kept in browser
  *    history and server logs. Such a submit is held until the form's code is
- *    ready. Forms with their own address (server actions) or an explicit
- *    method (plain search boxes) are built to work early and are left alone.
+ *    ready. Forms with their own address (server actions) or method="get"
+ *    (plain search boxes) are built to work early and are left alone. Every
+ *    other form also says method="post" (test/form-method.test.mjs), so with
+ *    no JavaScript at all its fields go in the request body, never the URL.
  * 2. Text typed before load stays on screen but the form's state starts empty,
  *    so "Sign in" says the fields are empty. On the first touch of a form after
  *    load, its fields are handed to the form's state.
@@ -23,7 +25,8 @@ export const EARLY_FORM_GUARD = `(function () {
   }
   document.addEventListener("submit", function (event) {
     var form = event.target;
-    if (!(form instanceof HTMLFormElement) || form.hasAttribute("action") || form.hasAttribute("method")) return;
+    if (!(form instanceof HTMLFormElement) || form.hasAttribute("action")) return;
+    if ((form.getAttribute("method") || "").toLowerCase() === "get") return;
     if (props(form) || (failOpen && ready)) return;
     event.preventDefault();
   }, true);

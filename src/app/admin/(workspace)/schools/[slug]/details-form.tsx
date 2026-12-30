@@ -47,6 +47,7 @@ export function DetailsForm({ school }: { school: Details }) {
   const hint = STATES.find(([value]) => value === state)?.[2]
   return (
     <form
+      method="post"
       // Submitted by hand so a refused save keeps what was typed; a form
       // action would reset every field.
       onSubmit={(event) => {

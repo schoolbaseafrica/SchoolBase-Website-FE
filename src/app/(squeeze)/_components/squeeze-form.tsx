@@ -38,7 +38,7 @@ const SqueezeForm = ({ cta = "school" }: SqueezeFormProps) => {
 
   return (
     <div className="animate-onrender mx-auto w-full max-w-[80%]">
-      <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-4">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} className="w-full space-y-4">
         <div>
           <Label htmlFor="fullName">Name</Label>
           <Input id="fullName" placeholder="Enter your name" {...register("fullName")} />
