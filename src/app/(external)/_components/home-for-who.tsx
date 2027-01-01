@@ -54,7 +54,7 @@ const HomeForWho = () => {
           </AnimatedListItem>
           <AnimatedListItem>
             <p className="text-base leading-7 md:text-lg md:leading-8 lg:text-xl">
-              With School Base, students, teachers, parents, and administrators stay
+              With SchoolBase, students, teachers, parents, and administrators stay
               connected to everything they need learning, communication, and school
               management anytime, anywhere.
             </p>

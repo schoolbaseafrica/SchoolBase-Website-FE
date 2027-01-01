@@ -24,7 +24,7 @@ const HomeDemo: React.FC = () => {
         >
           <Image
             src="/demo/demo-mobile.png"
-            alt="School Base Dashboard"
+            alt="SchoolBase Dashboard"
             width={500}
             height={550}
             className="h-full w-full object-contain"
@@ -97,7 +97,7 @@ const HomeDemo: React.FC = () => {
               >
                 <Image
                   src="/demo/demo-mobile.png"
-                  alt="School Base Dashboard"
+                  alt="SchoolBase Dashboard"
                   width={500}
                   height={550}
                   className="h-full w-full object-contain"

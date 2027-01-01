@@ -18,14 +18,14 @@ const ReadyToSimplify = () => {
           stagger={0.14}
         >
           <AnimatedListItem>
-            <h1 className="text-center leading-[160%] font-bold text-[#FAFAFA] max-md:mb-[9px] max-md:text-[18px] md:mb-6 md:text-[32px]">
+            <h2 className="text-center leading-[160%] font-bold text-[#FAFAFA] max-md:mb-[9px] max-md:text-[18px] md:mb-6 md:text-[32px]">
               Ready to Simplify Your School?
-            </h1>
+            </h2>
           </AnimatedListItem>
           <AnimatedListItem>
             <p className="text-center leading-[120%] font-normal text-pretty text-[#EBEBEB] max-md:text-sm md:text-[24px]">
-              Join hundreds of schools who have streamlined their operations with School
-              Base. Get started today.
+              Join hundreds of schools who have streamlined their operations with
+              SchoolBase. Get started today.
             </p>
           </AnimatedListItem>
         </AnimatedList>

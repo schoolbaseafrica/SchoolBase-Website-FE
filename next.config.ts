@@ -44,6 +44,18 @@ const nextConfig: NextConfig = {
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
   turbopack: {},
+  // One address for search engines: www.schoolbase.africa is the same site, so send it to the
+  // bare domain instead of serving a duplicate copy.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.schoolbase.africa" }],
+        destination: "https://schoolbase.africa/:path*",
+        permanent: true,
+      },
+    ]
+  },
 }
 
 export default withPWA(nextConfig)

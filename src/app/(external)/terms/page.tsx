@@ -5,6 +5,12 @@ import {
   AnimatedStagger,
   AnimatedStaggerItem,
 } from "../_components/page-animations"
+import { pageMetadata } from "@/lib/site"
+export const metadata = pageMetadata({
+  path: "/terms",
+  title: "Terms of service",
+  description: "The terms that apply when schools and their users use SchoolBase.",
+})
 
 interface TermSection {
   id: string

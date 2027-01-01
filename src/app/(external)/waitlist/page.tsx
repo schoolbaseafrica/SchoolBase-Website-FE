@@ -10,6 +10,13 @@ import {
   AnimatedStagger,
   AnimatedStaggerItem,
 } from "../_components/page-animations"
+import { pageMetadata } from "@/lib/site"
+export const metadata = pageMetadata({
+  path: "/waitlist",
+  title: "Join the waitlist",
+  description: "Join the SchoolBase waitlist.",
+  noindex: true,
+})
 
 export default function Home() {
   return (

@@ -3,7 +3,7 @@ import Link from "next/link"
 import Logo from "@/components/logo"
 
 // Pages here set full titles ("Adaeze Nwosu · SchoolBase"); this stops the site-wide
-// " | School Base" suffix being added to them.
+// " | SchoolBase" suffix being added to them.
 export const metadata: Metadata = {
   title: "SchoolBase teacher profiles",
   description:

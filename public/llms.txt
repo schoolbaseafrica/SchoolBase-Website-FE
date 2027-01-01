@@ -1,0 +1,37 @@
+# SchoolBase
+
+> SchoolBase is school management software for African schools, built in Nigeria. One system runs a school's attendance, results and report cards, fees and online payments, timetables, virtual classes and communication, with separate portals for administrators, teachers, parents and students.
+
+SchoolBase is run by the SchoolBase team in Lagos, Nigeria. Each school gets its own SchoolBase with its own web address, data and branding. Schools can contact the team at support@schoolbase.africa.
+
+## What SchoolBase does
+
+- Attendance: teachers and students check in with NFC cards or face recognition, or teachers take registers; parents are told about absences; attendance follow-up lists show who to call.
+- Results and report cards: teachers enter CA and exam scores; totals, grades, positions and class broadsheets are worked out; the school approves and publishes report cards, which parents and students see online. WAEC, NECO and other external exam results can be recorded.
+- Fees: fee items per class and term, discounts and bill groups, online payment through Paystack into the school's own account, receipts, and refunds that need an administrator's approval.
+- Timetables, academic sessions, terms, classes, subjects and departments.
+- Virtual classrooms and meetings, with a shared whiteboard.
+- Computer-based tests and internal exams, and entrance exams for applicants.
+- School gate check-in and safe pickup, with a policy for unpaid fees.
+- A public website for each school, with its own pages, FAQs and news.
+- An optional AI assistant that drafts report-card remarks, lesson notes and test questions for teachers to review; nothing is sent to parents without a person approving it.
+- Free public profiles for teachers at schoolbase.africa/teacher.
+
+## Who it is for
+
+- School owners and administrators who want one system instead of paper, spreadsheets and separate apps.
+- Teachers, who take attendance, enter scores and teach online.
+- Parents, who see their children's attendance, results, fees and school notices, and pay fees online.
+- Students, who see their timetable, results and classes.
+
+## Pages
+
+- [Home](https://schoolbase.africa/): overview of SchoolBase
+- [SchoolBase for Nigerian schools](https://schoolbase.africa/ng)
+- [Features](https://schoolbase.africa/features)
+- [Modules](https://schoolbase.africa/modules): each part of the product in detail
+- [How it works](https://schoolbase.africa/how-it-works): how a school gets started
+- [Frequently asked questions](https://schoolbase.africa/faq)
+- [About](https://schoolbase.africa/about)
+- [Resources](https://schoolbase.africa/resources): guides for school leaders
+- [Contact](https://schoolbase.africa/contact-us): book a demo or get started

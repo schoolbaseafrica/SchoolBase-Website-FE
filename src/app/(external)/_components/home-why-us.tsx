@@ -54,7 +54,7 @@ const HomeWhyUs = () => {
               className="text-3xl leading-tight font-bold text-gray-900 uppercase sm:text-4xl lg:text-5xl"
               style={{ fontSize: "clamp(20px, 4vw, 32px)" }}
             >
-              Why You Should Use School Base
+              Why You Should Use SchoolBase
             </h2>
           </AnimatedListItem>
           <AnimatedListItem>

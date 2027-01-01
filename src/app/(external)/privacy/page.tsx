@@ -1,6 +1,13 @@
 import React from "react"
 import Link from "next/link"
 import { AnimatedBlock, AnimatedPage } from "../_components/page-animations"
+import { pageMetadata } from "@/lib/site"
+export const metadata = pageMetadata({
+  path: "/privacy",
+  title: "Privacy policy",
+  description:
+    "How SchoolBase collects, uses and protects personal information for schools, parents, teachers and students.",
+})
 
 const PrivacyPolicy = () => {
   return (
@@ -17,16 +24,16 @@ const PrivacyPolicy = () => {
 
           <section className="space-y-3" id="section-1">
             <p>
-              This Privacy Policy explains how School Base ( “we”, “our”, “us”) collects,
+              This Privacy Policy explains how SchoolBase ( “we”, “our”, “us”) collects,
               uses, and protects information when you visit our public global landing
               page.
             </p>
             <p>
-              This policy applies only to the School Base global website, where visitors
+              This policy applies only to the SchoolBase global website, where visitors
               learn about the product, download installers, or access documentation.
             </p>
             <p className="font-semibold">
-              It does not apply to self-hosted school instances using School Base, as each
+              It does not apply to self-hosted school instances using SchoolBase, as each
               school is responsible for its own data policies.
             </p>
           </section>

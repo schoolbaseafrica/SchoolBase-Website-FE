@@ -31,9 +31,9 @@ const Footer = () => {
               </div>
             </Link>
             <p className="text-lg leading-8 text-white/80 lg:text-xl">
-              The Modern Way School Run In{" "}
-              {pathname?.includes("ng") ? "Nigeria" : "Africa"}. Manage attendance,
-              results, timetables, fees, and NFC, all in one place
+              The Modern Way Schools Run In{" "}
+              {pathname === "/ng" || pathname?.startsWith("/ng/") ? "Nigeria" : "Africa"}.
+              Manage attendance, results, timetables, fees, and NFC, all in one place
             </p>
 
             <SocialLinks />

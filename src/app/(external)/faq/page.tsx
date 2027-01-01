@@ -11,6 +11,13 @@ import {
   AnimatedStagger,
   AnimatedStaggerItem,
 } from "../_components/page-animations"
+import { jsonLd, pageMetadata } from "@/lib/site"
+export const metadata = pageMetadata({
+  path: "/faq",
+  title: "Frequently asked questions",
+  description:
+    "Answers to common questions about SchoolBase: who can use it, security, school setup, attendance, timetables, report cards, the parent portal and mobile use.",
+})
 
 interface FAQItem {
   id: number
@@ -75,13 +82,29 @@ const faqData: FAQItem[] = [
   },
 ]
 
+/** The questions and answers in the page's HTML for search engines and AI assistants, since the
+ * accordion only renders the open answer. */
+const faqStructuredData = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqData.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: { "@type": "Answer", text: faq.answer },
+  })),
+}
+
 const Faq = () => {
   return (
     <AnimatedPage className="container flex min-h-screen flex-col gap-6 bg-white py-8 md:gap-8 md:py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(faqStructuredData) }}
+      />
       <AnimatedList className="mx-auto flex max-w-220 flex-col gap-4" stagger={0.13}>
         <AnimatedListItem>
           <h1 className="text-center text-2xl font-semibold text-[#2d2d2d] md:text-3xl">
-            Frequently Asked Question
+            Frequently Asked Questions
           </h1>
         </AnimatedListItem>
         <AnimatedListItem>

@@ -25,7 +25,7 @@ const perks = [
   {
     title: "Local & Relevant",
     description:
-      "Tailored features that meet the specific requirements of the Nigerian education system.",
+      "Tailored features that meet the requirements of African education systems, from term calendars to WAEC and NECO.",
     icon: FaLocationDot,
   },
   {
@@ -43,13 +43,13 @@ const AboutPerks = () => {
         <AnimatedList className="flex max-w-120 flex-col gap-4 md:gap-6" stagger={0.13}>
           <AnimatedListItem>
             <h2 className="text-lg font-medium sm:text-2xl lg:text-3xl">
-              We&apos;re building the future of school management in Nigeria
+              We&apos;re building the future of school management in Africa
             </h2>
           </AnimatedListItem>
           <AnimatedListItem>
             <p className="text-sm leading-7 text-[#535353] md:text-lg">
-              School Base is an all-in-one, free platform designed for Nigerian schools.
-              It simplifies school administration with features for attendance tracking,
+              SchoolBase is an all-in-one platform designed for African schools. It
+              simplifies school administration with features for attendance tracking,
               result processing, fee management, student information systems, and seamless
               parent-teacher communication.
             </p>

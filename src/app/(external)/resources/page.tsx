@@ -5,6 +5,13 @@ import {
   AnimatedListItem,
   AnimatedPage,
 } from "../_components/page-animations"
+import { pageMetadata } from "@/lib/site"
+export const metadata = pageMetadata({
+  path: "/resources",
+  title: "Guides and articles for school leaders",
+  description:
+    "Practical guides for school owners and administrators on tracking attendance, sharing results with parents, collecting fees, building timetables and running a digital school.",
+})
 
 const Resources = () => {
   return (
@@ -17,19 +24,19 @@ const Resources = () => {
         >
           <AnimatedListItem>
             <h1 className="text-4xl font-bold uppercase sm:text-5xl md:text-6xl">
-              SCHOOL BASE
+              SCHOOLBASE RESOURCES
             </h1>
           </AnimatedListItem>
           <AnimatedListItem>
             <h2 className="max-w-[50ch] text-center text-xl font-medium text-[#535353] sm:text-2xl md:text-3xl">
-              Learn how to use School Base to power the full student and school lifecycle
+              Learn how to use SchoolBase to power the full student and school lifecycle
               from admissions to graduation.
             </h2>
           </AnimatedListItem>
           <AnimatedListItem>
             <p className="max-w-[45ch] text-center">
-              We have all the guides you need to know how to effectively customize School
-              Base.
+              We have all the guides you need to know how to effectively customize
+              SchoolBase.
             </p>
           </AnimatedListItem>
         </AnimatedList>

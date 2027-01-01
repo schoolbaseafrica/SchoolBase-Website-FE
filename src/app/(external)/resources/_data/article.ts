@@ -198,7 +198,7 @@ export const articles: Article[] = [
       },
       {
         key: "result_management",
-        heading: "Schoolbase Result Management System",
+        heading: "SchoolBase Result Management System",
         content: [
           {
             type: "paragraph" as const,
@@ -206,7 +206,7 @@ export const articles: Article[] = [
           },
           {
             type: "paragraph" as const,
-            text: "It supports various grading schemes, whether your school uses letter grading, percentages or gpa. It is built to satisfy your school needs. Schoolbase removes the rush that happens at the end of the term because grades are upgraded continuously and when the session is over, it generates an automatic report card that applies to your school grading system and instructions. This doesn't just save you hours, it reduces error to a minimal percentage.",
+            text: "It supports various grading schemes, whether your school uses letter grading, percentages or gpa. It is built to satisfy your school needs. SchoolBase removes the rush that happens at the end of the term because grades are upgraded continuously and when the session is over, it generates an automatic report card that applies to your school grading system and instructions. This doesn't just save you hours, it reduces error to a minimal percentage.",
           },
         ],
       },
@@ -558,7 +558,7 @@ export const articles: Article[] = [
           },
           {
             type: "paragraph" as const,
-            text: "Schoolbase keeps students and staff updated on schedules and has transformed how schools handle this communication challenge. Rather than printing and sharing hundreds of paper schedules that become outdated the moment circumstances change, modern platforms provide real-time updates accessible from any device.",
+            text: "SchoolBase keeps students and staff updated on schedules and has transformed how schools handle this communication challenge. Rather than printing and sharing hundreds of paper schedules that become outdated the moment circumstances change, modern platforms provide real-time updates accessible from any device.",
           },
           {
             type: "paragraph" as const,
@@ -656,7 +656,7 @@ export const articles: Article[] = [
           },
           {
             type: "paragraph" as const,
-            text: "Schoolbase is a mobile first software, meaning it was made specifically for smartphones and tablets to provide a fast experience for its users. This is more significant than what most administrators first comprehend. The acceptance of any new system by teachers largely relies on how seamlessly it integrates into their existing workflow",
+            text: "SchoolBase is a mobile first software, meaning it was made specifically for smartphones and tablets to provide a fast experience for its users. This is more significant than what most administrators first comprehend. The acceptance of any new system by teachers largely relies on how seamlessly it integrates into their existing workflow",
           },
         ],
       },

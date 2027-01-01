@@ -3,6 +3,7 @@ import { EarlyFormGuard } from "@/components/forms/early-form-guard"
 import { FormsReady } from "@/components/forms/forms-ready"
 import { Outfit } from "next/font/google"
 import "./globals.css"
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site"
 import { GeneralQueryProvider } from "@/providers/general-query-provider"
 import { Toaster } from "sonner"
 
@@ -16,47 +17,29 @@ export const viewport = {
 }
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://schoolbase.africa/"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "School Base",
-    template: "%s | School Base",
+    default: `${SITE_NAME}: ${SITE_TAGLINE}`,
+    template: `%s | ${SITE_NAME}`,
   },
-  description:
-    "The modern way schools run in Nigeria. Manage attendance, results, timetables, fees, and NFC all in one place. Connect students, teachers, parents, and administrators.",
-  applicationName: "School Base",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   manifest: "/manifest.json",
-  keywords: [
-    "School Base",
-    "school portal",
-    "education management",
-    "attendance",
-    "results",
-    "timetable",
-    "fees",
-    "NFC",
-    "Nigeria schools",
-  ],
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "School Base",
+    title: SITE_NAME,
   },
   openGraph: {
-    title: "School Base",
-    description:
-      "The modern way schools run in Nigeria. Manage attendance, results, timetables, fees, and NFC all in one place. Connect students, teachers, parents, and administrators.",
-    url: "https://borjigin.emerj.net/",
-    siteName: "School Base",
-    locale: "en_US",
+    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    siteName: SITE_NAME,
     type: "website",
-    images: [
-      {
-        url: "/icons/android-chrome-512x512.png",
-        width: 512,
-        height: 512,
-        alt: "School Base logo",
-      },
-    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME}: ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
   },
   icons: {
     icon: [

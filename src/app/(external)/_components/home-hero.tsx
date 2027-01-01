@@ -22,7 +22,7 @@ const HomeHero = () => {
           <AnimatedStaggerItem>
             <h1 className="text-text-primary mx-auto max-w-[20ch] text-4xl leading-tight font-bold sm:text-5xl md:text-6xl md:leading-tight lg:max-w-[16ch]">
               The Modern Way Schools Run in{" "}
-              {pathname?.includes("ng") ? "Nigeria" : "Africa"}
+              {pathname === "/ng" || pathname?.startsWith("/ng/") ? "Nigeria" : "Africa"}
             </h1>
           </AnimatedStaggerItem>
 

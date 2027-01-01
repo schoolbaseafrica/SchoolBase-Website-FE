@@ -18,12 +18,12 @@ export default function HomeTestimonial() {
           </AnimatedListItem>
           <AnimatedListItem>
             <h3 className="text-text-secondary mb-4 text-base leading-tight font-semibold md:text-2xl">
-              What Students, Staff & Parents Say About School Base
+              What Students, Staff & Parents Say About SchoolBase
             </h3>
           </AnimatedListItem>
           <AnimatedListItem>
             <p className="text-primary mx-auto max-w-3xl lg:mx-0">
-              Real stories from people who use School Base every day to learn, teach, and
+              Real stories from people who use SchoolBase every day to learn, teach, and
               stay organized
             </p>
           </AnimatedListItem>

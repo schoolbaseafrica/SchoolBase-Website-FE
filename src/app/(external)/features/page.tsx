@@ -8,6 +8,13 @@ import {
   AnimatedListItem,
   AnimatedPage,
 } from "../_components/page-animations"
+import { pageMetadata } from "@/lib/site"
+export const metadata = pageMetadata({
+  path: "/features",
+  title: "Features: attendance, results, fees and more",
+  description:
+    "See what SchoolBase does for your school: NFC card and face attendance, automatic results and report cards, online fee payment, timetables, virtual classes, and portals for parents, teachers and students.",
+})
 
 const page = () => {
   return (
@@ -20,7 +27,7 @@ const page = () => {
         >
           <AnimatedListItem>
             <h1 className="text-lg font-medium text-[#2d2d2d] uppercase md:text-2xl lg:text-3xl">
-              WHY YOU SHOULD USE SCHOOL BASE
+              WHY YOU SHOULD USE SCHOOLBASE
             </h1>
           </AnimatedListItem>
           <AnimatedListItem>

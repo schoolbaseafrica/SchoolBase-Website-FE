@@ -11,13 +11,13 @@ const values = [
   {
     title: "Our Mission",
     description:
-      "To empower Nigerian schools with accessible, high-quality technology to improve administration and educational outcomes.",
+      "To empower African schools with accessible, high-quality technology to improve administration and educational outcomes.",
     icon: MdRocketLaunch,
   },
   {
     title: "Our Vision",
     description:
-      "To become the standard for school management systems across Nigeria, fostering a digitally-enabled education ecosystem.",
+      "To become the standard for school management systems across Africa, fostering a digitally-enabled education ecosystem.",
     icon: MdRemoveRedEye,
   },
 ]

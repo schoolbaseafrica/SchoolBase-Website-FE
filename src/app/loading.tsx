@@ -18,9 +18,10 @@ export default function Loading({
 }: LoadingProps) {
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4">
-      <h1 className="text-accent text-2xl font-bold tracking-widest uppercase">
-        Schoolbase
-      </h1>
+      {/* Not a heading: this screen is streamed into every page's HTML before the content. */}
+      <p className="text-accent text-2xl font-bold tracking-widest uppercase">
+        SchoolBase
+      </p>
       <div className="relative" style={{ width: size, height: size }}>
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -103,7 +104,7 @@ export default function Loading({
 //   return (
 //     <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4">
 //       <h1 className="text-accent text-2xl font-bold tracking-widest uppercase">
-//         Schoolbase
+//         SchoolBase
 //       </h1>
 //       <div className="relative" style={{ width: size, height: size }}>
 //         <svg

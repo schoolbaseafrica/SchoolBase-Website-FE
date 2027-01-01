@@ -53,7 +53,7 @@ export default function ResourceContactForm({ articleId }: Props) {
     <AnimatedCard className="max-w-md space-y-5 rounded-xl bg-white p-6 shadow">
       <AnimatedList className="space-y-5" stagger={0.1}>
         <AnimatedListItem>
-          <h2 className="text-center text-2xl font-semibold">Contact School Base</h2>
+          <h2 className="text-center text-2xl font-semibold">Contact SchoolBase</h2>
         </AnimatedListItem>
 
         <AnimatedListItem>

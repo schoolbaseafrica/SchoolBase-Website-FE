@@ -1,5 +1,12 @@
 import ContactForm from "../_components/contact-form"
 import { AnimatedBlock, AnimatedPage } from "../_components/page-animations"
+import { pageMetadata } from "@/lib/site"
+export const metadata = pageMetadata({
+  path: "/contact-us",
+  title: "Contact us",
+  description:
+    "Talk to the SchoolBase team about a demo or getting your school started. Email support@schoolbase.africa.",
+})
 
 export default function ContactPage() {
   return (

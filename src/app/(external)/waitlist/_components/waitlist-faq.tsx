@@ -16,7 +16,7 @@ export default function FAQAccordion() {
     {
       question: "What is school base?",
       answer:
-        "School Base is a comprehensive all-in-one school management system designed to streamline administrative tasks. It helps schools manage students, track attendance, process fees, generate reports, and integrate NFC smart ID cards for secure access and tracking. The platform centralizes all your school's operations in one easy-to-use interface.",
+        "SchoolBase is a comprehensive all-in-one school management system designed to streamline administrative tasks. It helps schools manage students, track attendance, process fees, generate reports, and integrate NFC smart ID cards for secure access and tracking. The platform centralizes all your school's operations in one easy-to-use interface.",
     },
     {
       question: "Is there a cost to join waitlist?",
