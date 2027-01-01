@@ -825,7 +825,7 @@ export async function setAgentModel(
       : "The change could not be saved. Reload and try again."
   }
   revalidatePath("/admin/assistant")
-  return "Saved. Schools with the assistant use it within about two minutes."
+  return "Saved. Schools with the assistant use it within about a minute."
 }
 
 /** Set what one assistant top-up costs a school, and what it buys (platform admins). */

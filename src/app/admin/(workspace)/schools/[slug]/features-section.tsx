@@ -3,7 +3,8 @@ import { FeatureSwitch } from "./feature-switch"
 
 /**
  * The optional features this school has. The school's backend reads this
- * list every few minutes and keeps its last one if the platform is down.
+ * list every minute, and when its pages ask, and keeps its last one if the
+ * platform is down.
  */
 export async function FeaturesSection({
   slug,
@@ -46,8 +47,8 @@ export async function FeaturesSection({
         </p>
       </div>
       <p className="mt-1 text-sm text-slate-600">
-        Standard features are always on. These optional ones reach the school within about
-        two minutes
+        Standard features are always on. A change to these optional ones shows in the
+        school within about half a minute
         {stale
           ? "; this school has not checked in recently, so it is still using its last list"
           : ""}
