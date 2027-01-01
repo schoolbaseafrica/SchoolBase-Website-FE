@@ -461,7 +461,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="site-section site-dark-gradient py-20 text-white md:py-28">
+      <section className="site-section site-dark-gradient relative pt-20 pb-28 text-white md:pt-28 md:pb-36">
         <div className="site-wrap grid items-center gap-12 lg:grid-cols-2">
           <AnimatedBlock variant="left">
             <p className="site-eyebrow text-[#ffb9bf]">WHY SCHOOLBASE</p>
@@ -499,6 +499,7 @@ export default function Home() {
             ))}
           </AnimatedBlock>
         </div>
+        <SectionWave to="#ffffff" />
       </section>
 
       <section id="faq" className="site-section bg-white py-20 md:py-28">
