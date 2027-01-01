@@ -7,9 +7,9 @@ import { jsonLd, pageMetadata } from "@/lib/site"
 
 export const metadata = pageMetadata({
   path: "/pricing",
-  title: "Pricing: priced by school size",
+  title: "Pricing: based on your number of classes",
   description:
-    "SchoolBase is priced by the size of your school, so small and large schools can all come on board. Contact us with your number of pupils for a quote.",
+    "Pay for the school you have. SchoolBase is priced by your number of classes, so a small school pays less than a large one and every school can afford it. Contact us for your school's price.",
 })
 
 const included = [
@@ -24,8 +24,8 @@ const included = [
 
 const affects = [
   {
-    title: "The size of your school",
-    text: "How many pupils you have. A small school pays less than a large one, so every school can afford to join.",
+    title: "Your number of classes",
+    text: "A school with fewer classes pays less than one with many, so every school can afford SchoolBase.",
   },
   {
     title: "Optional extras you switch on",
@@ -36,19 +36,23 @@ const affects = [
 const questions = [
   {
     q: "How much does SchoolBase cost?",
-    a: "It depends on the size of your school. We price SchoolBase by the number of pupils so that small and large schools can all come on board. Contact us with your school's details and we will send you a quote.",
+    a: "It depends on your number of classes. A school with fewer classes pays less than one with many, so every school can afford SchoolBase. Contact us and we will send you your school's price.",
+  },
+  {
+    q: "What do you need from us for a price?",
+    a: "Your number of classes, the sections you run (for example nursery, primary and secondary), and any optional extras you want. Send us these and we will send you your school's price.",
   },
   {
     q: "Can a small school afford SchoolBase?",
-    a: "Yes. Because the price follows the size of the school, a small school pays less than a large one.",
+    a: "Yes. The price follows your number of classes, so a small school pays less than a large one.",
   },
   {
     q: "Are there optional extras?",
     a: "Yes. Some features, such as the AI assistant that drafts report-card remarks and lesson notes for teachers, are optional. They stay off unless your school chooses to switch them on.",
   },
   {
-    q: "What happens if a payment is late?",
-    a: "Paid features pause until the payment is made. Your school's records are never locked away or deleted.",
+    q: "Could we ever lose our records?",
+    a: "No. Your records are always yours. If a payment is late, only paid features pause until it is made. Nothing is locked away or deleted.",
   },
 ]
 
@@ -77,14 +81,14 @@ export default function PricingPage() {
             Priced for <span className="text-accent">every school</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[#656565]">
-            SchoolBase is priced by the size of your school, so small schools and large
-            ones can all come on board. Tell us about your school and we will send you a
-            quote.
+            <strong className="text-[#252525]">Pay for the school you have.</strong> Your
+            price is based on your number of classes, so a small school pays less than a
+            large one, and every school can afford SchoolBase.
           </p>
           <div className="mt-9 flex justify-center">
             <Button asChild className="site-button">
               <Link href="/contact-us">
-                Get a quote <ArrowRight className="size-4" />
+                Get your school&apos;s price <ArrowRight className="size-4" />
               </Link>
             </Button>
           </div>
@@ -135,7 +139,7 @@ export default function PricingPage() {
           <div className="mt-10 text-center">
             <Button asChild className="site-button">
               <Link href="/contact-us">
-                Contact us for a quote <ArrowRight className="size-4" />
+                Get your school&apos;s price <ArrowRight className="size-4" />
               </Link>
             </Button>
           </div>

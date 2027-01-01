@@ -84,7 +84,7 @@ const faqData: FAQItem[] = [
     id: 9,
     question: "How much does SchoolBase cost?",
     answer:
-      "SchoolBase is priced by the size of your school, so small and large schools can all come on board. Contact us for a quote; see the pricing page for what is included.",
+      "SchoolBase is priced by your number of classes, so a small school pays less than a large one and every school can afford it. Contact us for your school's price; the pricing page shows what is included.",
   },
 ]
 
