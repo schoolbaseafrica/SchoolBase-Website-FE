@@ -309,3 +309,25 @@ html {
 .rotate-y-180 {
   transform: rotateY(180deg);
 }
+
+/* SectionWave (src/components/section-wave.tsx): each layer is twice the section's width and
+   slides by half, so the wave loops without a seam. */
+.site-wave-layer {
+  animation-name: site-wave-drift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes site-wave-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-wave-layer {
+    animation: none;
+  }
+}

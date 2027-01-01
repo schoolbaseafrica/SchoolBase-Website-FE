@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import WatchDemoButton from "./_components/watch-demo-button"
+import { SectionWave } from "@/components/section-wave"
 import { NewBadge } from "./_components/new-badge"
 import {
   AnimatedBlock,
@@ -208,9 +209,10 @@ export default function Home() {
             </div>
           </AnimatedBlock>
         </div>
+        <SectionWave to="#ffffff" />
       </section>
 
-      <section className="site-section border-y border-[#f0e9ea] bg-white py-20 md:py-28">
+      <section className="site-section border-b border-[#f0e9ea] bg-white py-20 md:py-28">
         <div className="site-wrap grid items-center gap-12 lg:grid-cols-2 lg:gap-24">
           <AnimatedBlock variant="left">
             <p className="site-eyebrow">THE EVERYDAY CHALLENGE</p>
