@@ -30,6 +30,7 @@ SchoolBase is run by the SchoolBase team in Lagos, Nigeria. Each school gets its
 - [SchoolBase for Nigerian schools](https://schoolbase.africa/ng)
 - [Features](https://schoolbase.africa/features)
 - [Modules](https://schoolbase.africa/modules): each part of the product in detail
+- [Pricing](https://schoolbase.africa/pricing): priced by school size; contact us for a quote
 - [How it works](https://schoolbase.africa/how-it-works): how a school gets started
 - [Frequently asked questions](https://schoolbase.africa/faq)
 - [About](https://schoolbase.africa/about)

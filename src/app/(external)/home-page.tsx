@@ -121,6 +121,11 @@ const faqs = [
     answer:
       "SchoolBase uses secure sign-in and role-based permissions so people see the information appropriate to them.",
   },
+  {
+    question: "How much does SchoolBase cost?",
+    answer:
+      "SchoolBase is priced by the size of your school, so small and large schools can all come on board. Contact us for a quote; see the pricing page for what is included.",
+  },
 ]
 
 export default function Home() {

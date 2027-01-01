@@ -27,13 +27,13 @@ export default function HomeFAQ() {
       id: 0,
       question: "What is SchoolBase?",
       answer:
-        "SchoolBase is an open digital school management system that helps schools replace manual processes with automated tools for administration, academics, attendance, report cards, and parent engagement.",
+        "SchoolBase is a digital school management system that helps schools replace manual processes with automated tools for administration, academics, attendance, report cards, and parent engagement.",
     },
     {
       id: 1,
       question: "Who can use SchoolBase and what do they get?",
       answer:
-        "SchoolBase supports Admins, Teachers, Students, and Parents, each with their own dashboard and permissions. Parents get read-only access, while teachers and admins can manage academic and administrative tasks.",
+        "SchoolBase supports Admins, Teachers, Students, and Parents, each with their own dashboard and permissions. Parents follow their children and pay fees, while teachers and admins manage academic and administrative work.",
     },
     {
       id: 2,

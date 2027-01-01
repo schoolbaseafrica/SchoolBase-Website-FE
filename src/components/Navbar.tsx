@@ -16,6 +16,7 @@ const Navbar = () => {
     { label: "Home", path: "/" },
     { label: "Features", path: "/features" },
     { label: "Modules", path: "/modules" },
+    { label: "Pricing", path: "/pricing" },
     { label: "About", path: "/about" },
   ]
 

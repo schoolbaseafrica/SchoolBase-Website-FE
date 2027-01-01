@@ -8,6 +8,7 @@ export const PUBLIC_PAGES: { path: string; priority: number }[] = [
   { path: "/ng", priority: 0.9 },
   { path: "/features", priority: 0.9 },
   { path: "/modules", priority: 0.9 },
+  { path: "/pricing", priority: 0.8 },
   { path: "/how-it-works", priority: 0.8 },
   { path: "/faq", priority: 0.8 },
   { path: "/about", priority: 0.7 },

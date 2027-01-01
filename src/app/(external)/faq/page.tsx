@@ -30,13 +30,13 @@ const faqData: FAQItem[] = [
     id: 0,
     question: "What is SchoolBase?",
     answer:
-      "SchoolBase is an open digital school management system that helps schools replace manual processes with automated tools for administration, academics, attendance, report cards, and parent engagement.",
+      "SchoolBase is a digital school management system that helps schools replace manual processes with automated tools for administration, academics, attendance, report cards, and parent engagement.",
   },
   {
     id: 1,
     question: "Who can use SchoolBase and what do they get?",
     answer:
-      "SchoolBase supports Admins, Teachers, Students, and Parents, each with their own dashboard and permissions. Parents get read-only access, while teachers and admins can manage academic and administrative tasks.",
+      "SchoolBase supports Admins, Teachers, Students, and Parents, each with their own dashboard and permissions. Parents follow their children and pay fees, while teachers and admins manage academic and administrative work.",
   },
   {
     id: 2,
@@ -72,13 +72,19 @@ const faqData: FAQItem[] = [
     id: 7,
     question: "What can parents do on the Parent Portal?",
     answer:
-      "Parents can view their child's profile, attendance, grades, report cards, and school notices. Their access is strictly read-only and supports multiple children under one account.",
+      "Parents can see each child's profile, attendance, results, report cards and school notices, and pay school fees online. One account covers all their children at the school.",
   },
   {
     id: 8,
     question: "Is SchoolBase mobile-friendly?",
     answer:
-      "Yes. SchoolBase is fully mobile-responsive and built to support 5,000+ users per school, ensuring fast performance even with heavy usage.",
+      "Yes. SchoolBase works in the browser on phones, tablets and computers, and there is an Android app for attendance.",
+  },
+  {
+    id: 9,
+    question: "How much does SchoolBase cost?",
+    answer:
+      "SchoolBase is priced by the size of your school, so small and large schools can all come on board. Contact us for a quote; see the pricing page for what is included.",
   },
 ]
 

@@ -24,8 +24,8 @@ const ReadyToSimplify = () => {
           </AnimatedListItem>
           <AnimatedListItem>
             <p className="text-center leading-[120%] font-normal text-pretty text-[#EBEBEB] max-md:text-sm md:text-[24px]">
-              Join hundreds of schools who have streamlined their operations with
-              SchoolBase. Get started today.
+              Join the schools running attendance, results and fees on SchoolBase. Get
+              started today.
             </p>
           </AnimatedListItem>
         </AnimatedList>
