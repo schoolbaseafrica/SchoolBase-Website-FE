@@ -3,6 +3,8 @@
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
+import Film from "./_components/film"
+import { HOME_FILM_YOUTUBE_ID } from "./_lib/marketing-videos"
 import {
   ArrowRight,
   BookOpen,
@@ -230,26 +232,11 @@ export default function Home() {
             </p>
           </AnimatedBlock>
           <div className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-2xl border border-[#f0e9ea] bg-[#fff8f8] shadow-[0_24px_60px_rgba(218,55,67,0.12)]">
-            {/* Loads only when played; captions for watching with the sound off. */}
-            <video
-              controls
-              preload="none"
-              playsInline
+            <Film
+              title="SchoolBase in 90 seconds"
               poster="/assets/videos/schoolbase-in-90-seconds.jpg"
-              className="aspect-video h-auto w-full"
-              aria-label="SchoolBase in 90 seconds"
-            >
-              <source
-                src="/assets/videos/schoolbase-in-90-seconds.mp4"
-                type="video/mp4"
-              />
-              <track
-                kind="captions"
-                src="/assets/videos/schoolbase-in-90-seconds.vtt"
-                srcLang="en"
-                label="English"
-              />
-            </video>
+              youtubeId={HOME_FILM_YOUTUBE_ID}
+            />
           </div>
           <p className="mt-6 text-center">
             <Link

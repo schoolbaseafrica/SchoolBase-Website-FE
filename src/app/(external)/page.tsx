@@ -1,4 +1,5 @@
 import HomePage from "./home-page"
+import { HOME_FILM_YOUTUBE_ID, youtubeEmbedUrl } from "./_lib/marketing-videos"
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -70,7 +71,8 @@ const structuredData = {
       description:
         "A school running on SchoolBase: gate check-in by card or face, results and report cards, school fees paid online, timetables and live classes, parent, teacher and student portals, and the optional AI assistant.",
       thumbnailUrl: `${SITE_URL}/assets/videos/schoolbase-in-90-seconds.jpg`,
-      contentUrl: `${SITE_URL}/assets/videos/schoolbase-in-90-seconds.mp4`,
+      embedUrl: youtubeEmbedUrl(HOME_FILM_YOUTUBE_ID),
+      url: `https://www.youtube.com/watch?v=${HOME_FILM_YOUTUBE_ID}`,
       uploadDate: "2027-01-02",
       duration: "PT1M34S",
       inLanguage: "en",

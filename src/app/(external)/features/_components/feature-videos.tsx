@@ -1,7 +1,8 @@
 import { marketingVideos, VIDEO_DIR } from "../../_lib/marketing-videos"
 import { AnimatedBlock } from "../../_components/page-animations"
+import Film from "../../_components/film"
 
-// Each film loads only when played; captions for watching with the sound off.
+// Each film loads only when played (see Film); captions for watching with the sound off.
 const FeatureVideos = () => (
   <section id="watch" aria-labelledby="watch-heading" className="scroll-mt-28 pt-6">
     <AnimatedBlock className="mx-auto max-w-3xl text-center">
@@ -13,22 +14,13 @@ const FeatureVideos = () => (
     <div className="mt-10 grid gap-6 md:grid-cols-2">
       {marketingVideos.map((v) => (
         <article key={v.slug} className="site-card overflow-hidden">
-          <video
-            controls
-            preload="none"
-            playsInline
+          <Film
+            title={v.title}
             poster={`${VIDEO_DIR}/${v.slug}.jpg`}
-            className="aspect-video h-auto w-full bg-[#fff8f8]"
-            aria-label={v.title}
-          >
-            <source src={`${VIDEO_DIR}/${v.slug}.mp4`} type="video/mp4" />
-            <track
-              kind="captions"
-              src={`${VIDEO_DIR}/${v.slug}.vtt`}
-              srcLang="en"
-              label="English"
-            />
-          </video>
+            youtubeId={v.youtubeId}
+            src={`${VIDEO_DIR}/${v.slug}.mp4`}
+            captions={`${VIDEO_DIR}/${v.slug}.vtt`}
+          />
           <div className="p-6">
             <h3 className="text-lg font-semibold text-[#2d2d2d]">{v.title}</h3>
             <p className="mt-2 leading-7 text-[#666]">{v.blurb}</p>

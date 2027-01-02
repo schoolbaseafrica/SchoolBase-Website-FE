@@ -10,7 +10,12 @@ import {
 } from "../_components/page-animations"
 import { SITE_URL, jsonLd, pageMetadata } from "@/lib/site"
 import FeatureVideos from "./_components/feature-videos"
-import { marketingVideos, VIDEO_DIR, VIDEO_UPLOAD_DATE } from "../_lib/marketing-videos"
+import {
+  marketingVideos,
+  VIDEO_DIR,
+  VIDEO_UPLOAD_DATE,
+  youtubeEmbedUrl,
+} from "../_lib/marketing-videos"
 export const metadata = pageMetadata({
   path: "/features",
   title: "Features: attendance, results, fees and more",
@@ -26,7 +31,12 @@ const videoData = {
     name: `SchoolBase: ${v.title}`,
     description: v.blurb,
     thumbnailUrl: `${SITE_URL}${VIDEO_DIR}/${v.slug}.jpg`,
-    contentUrl: `${SITE_URL}${VIDEO_DIR}/${v.slug}.mp4`,
+    ...(v.youtubeId
+      ? {
+          embedUrl: youtubeEmbedUrl(v.youtubeId),
+          url: `https://www.youtube.com/watch?v=${v.youtubeId}`,
+        }
+      : { contentUrl: `${SITE_URL}${VIDEO_DIR}/${v.slug}.mp4` }),
     uploadDate: VIDEO_UPLOAD_DATE,
     duration: v.duration,
     inLanguage: "en",
