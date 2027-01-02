@@ -1,5 +1,11 @@
 import Link from "next/link"
 import { ArrowRight, Check } from "lucide-react"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
 import { SectionWave } from "@/components/section-wave"
 import { AnimatedBlock, AnimatedPage } from "../_components/page-animations"
@@ -128,14 +134,27 @@ export default function PricingPage() {
           <h2 className="text-center text-2xl font-bold md:text-3xl">
             Pricing questions
           </h2>
-          <dl className="mt-10 space-y-4">
-            {questions.map(({ q, a }) => (
-              <div key={q} className="rounded-2xl border border-[#eee5e6] bg-white p-6">
-                <dt className="text-lg font-semibold">{q}</dt>
-                <dd className="mt-2 leading-7 text-[#656565]">{a}</dd>
-              </div>
+          <Accordion
+            type="single"
+            collapsible
+            defaultValue="item-0"
+            className="mt-10 w-full space-y-4"
+          >
+            {questions.map(({ q, a }, i) => (
+              <AccordionItem
+                key={q}
+                value={`item-${i}`}
+                className="rounded-2xl border border-[#eee5e6] bg-white px-6 py-2 last:border-b"
+              >
+                <AccordionTrigger className="py-3 text-left text-lg font-semibold text-[#2d2d2d] hover:no-underline">
+                  {q}
+                </AccordionTrigger>
+                <AccordionContent className="leading-7 text-[#656565]">
+                  {a}
+                </AccordionContent>
+              </AccordionItem>
             ))}
-          </dl>
+          </Accordion>
           <div className="mt-10 text-center">
             <Button asChild className="site-button">
               <Link href="/contact-us">
