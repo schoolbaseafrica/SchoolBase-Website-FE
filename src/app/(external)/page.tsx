@@ -63,6 +63,19 @@ const structuredData = {
         "AI assistant for report remarks and lesson notes",
       ],
     },
+    {
+      "@type": "VideoObject",
+      "@id": `${SITE_URL}/#video-90-seconds`,
+      name: "SchoolBase in 90 seconds",
+      description:
+        "A school running on SchoolBase: gate check-in by card or face, results and report cards, school fees paid online, timetables and live classes, parent, teacher and student portals, and the optional AI assistant.",
+      thumbnailUrl: `${SITE_URL}/assets/videos/schoolbase-in-90-seconds.jpg`,
+      contentUrl: `${SITE_URL}/assets/videos/schoolbase-in-90-seconds.mp4`,
+      uploadDate: "2027-01-02",
+      duration: "PT1M34S",
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
   ],
 }
 

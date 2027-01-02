@@ -217,6 +217,43 @@ export default function Home() {
         <SectionWave to="#ffffff" />
       </section>
 
+      <section id="see-it" className="site-section bg-white pt-16 pb-4 md:pt-20">
+        <div className="site-wrap">
+          <AnimatedBlock className="mx-auto max-w-3xl text-center">
+            <p className="site-eyebrow">SEE IT IN ACTION</p>
+            <h2 className="site-heading mt-4">
+              SchoolBase in <span className="text-accent">90 seconds</span>
+            </h2>
+            <p className="site-copy mt-5">
+              Attendance, results, fees, timetables and parents, in one place. Watch a
+              school run on SchoolBase.
+            </p>
+          </AnimatedBlock>
+          <div className="mx-auto mt-10 max-w-5xl overflow-hidden rounded-2xl border border-[#f0e9ea] bg-[#fff8f8] shadow-[0_24px_60px_rgba(218,55,67,0.12)]">
+            {/* Loads only when played; captions for watching with the sound off. */}
+            <video
+              controls
+              preload="none"
+              playsInline
+              poster="/assets/videos/schoolbase-in-90-seconds.jpg"
+              className="aspect-video h-auto w-full"
+              aria-label="SchoolBase in 90 seconds"
+            >
+              <source
+                src="/assets/videos/schoolbase-in-90-seconds.mp4"
+                type="video/mp4"
+              />
+              <track
+                kind="captions"
+                src="/assets/videos/schoolbase-in-90-seconds.vtt"
+                srcLang="en"
+                label="English"
+              />
+            </video>
+          </div>
+        </div>
+      </section>
+
       <section className="site-section border-b border-[#f0e9ea] bg-white py-20 md:py-28">
         <div className="site-wrap grid items-center gap-12 lg:grid-cols-2 lg:gap-24">
           <AnimatedBlock variant="left">
