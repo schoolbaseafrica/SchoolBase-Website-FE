@@ -3,40 +3,19 @@
 import { Play } from "lucide-react"
 import { useState } from "react"
 
-// A film that costs nothing until it is played. With a YouTube id it shows our own
-// cover and loads YouTube (reduced-cookie address, captions on) only on click, so
-// the viewer gets quality that suits their connection. Without one it plays the
-// self-hosted file, for a film not yet on YouTube.
+// The home page film: our own cover until clicked, then the YouTube player
+// (reduced-cookie address, captions on), so nothing loads from YouTube before play
+// and the viewer gets quality that suits their connection.
 interface FilmProps {
   title: string
   poster: string
-  youtubeId?: string
-  /** Self-hosted fallback: mp4 path and WebVTT captions path. */
-  src?: string
-  captions?: string
+  youtubeId: string
   className?: string
 }
 
-const Film = ({ title, poster, youtubeId, src, captions, className = "" }: FilmProps) => {
+const Film = ({ title, poster, youtubeId, className = "" }: FilmProps) => {
   const [playing, setPlaying] = useState(false)
   const box = `relative aspect-video w-full bg-[#fff8f8] ${className}`
-
-  if (!youtubeId)
-    return (
-      <video
-        controls
-        preload="none"
-        playsInline
-        poster={poster}
-        className={`${box} h-auto`}
-        aria-label={title}
-      >
-        {src && <source src={src} type="video/mp4" />}
-        {captions && (
-          <track kind="captions" src={captions} srcLang="en" label="English" />
-        )}
-      </video>
-    )
 
   if (playing)
     return (

@@ -45,24 +45,36 @@ for (const { slug, youtubeId } of films) {
   })
 }
 
-test("films load only on play: YouTube after a click, own files with captions and no preload", () => {
-  const film = readFileSync("src/app/(external)/_components/film.tsx", "utf8")
-  assert.match(film, /useState\(false\)/)
-  assert.match(film, /\{playing &&|if \(playing\)/)
-  assert.match(film, /cc_load_policy=1/)
-  assert.match(film, /preload="none"/)
-  assert.match(film, /kind="captions"/)
-  assert.match(film, /https:\/\/www\.youtube-nocookie\.com\/embed\/\$\{youtubeId\}/)
+test("the Features films sit in one row of covers and play in a pop-up, loading only then", () => {
+  const strip = readFileSync("src/app/(external)/_components/film-strip.tsx", "utf8")
+  assert.match(strip, /lg:grid-cols-5/, "one row on desktop")
+  assert.match(strip, /overflow-x-auto/, "a swipe row on phones")
+  assert.match(strip, /<DialogContent/)
+  assert.match(strip, /\{film && \(/, "the player mounts only once a film is chosen")
   assert.match(
-    readFileSync("src/app/(external)/_lib/marketing-videos.ts", "utf8"),
-    /https:\/\/www\.youtube\.com\/embed\/\$\{id\}/
+    strip,
+    /https:\/\/www\.youtube-nocookie\.com\/embed\/\$\{film\.youtubeId\}/
   )
+  assert.match(strip, /cc_load_policy=1/)
+  assert.match(strip, /kind="captions"/)
+  assert.match(strip, /<DialogTitle/)
+  assert.match(strip, /onOpenAutoFocus/, "focus stays on the page so Escape closes it")
   const section = readFileSync(
     "src/app/(external)/features/_components/feature-videos.tsx",
     "utf8"
   )
-  assert.match(section, /<Film/)
-  assert.match(section, /youtubeId=\{v\.youtubeId\}/)
+  assert.match(section, /<FilmStrip films=\{marketingVideos\} \/>/)
+  assert.match(
+    readFileSync("src/app/(external)/_lib/marketing-videos.ts", "utf8"),
+    /https:\/\/www\.youtube\.com\/embed\/\$\{id\}/
+  )
+})
+
+test("the home film loads YouTube only after a click", () => {
+  const film = readFileSync("src/app/(external)/_components/film.tsx", "utf8")
+  assert.match(film, /useState\(false\)/)
+  assert.match(film, /if \(playing\)/)
+  assert.match(film, /https:\/\/www\.youtube-nocookie\.com\/embed\/\$\{youtubeId\}/)
 })
 
 test("the features page shows the section and gives VideoObject data; the home page links to it", () => {
