@@ -8,7 +8,9 @@ import {
   AnimatedListItem,
   AnimatedPage,
 } from "../_components/page-animations"
-import { pageMetadata } from "@/lib/site"
+import { SITE_URL, jsonLd, pageMetadata } from "@/lib/site"
+import FeatureVideos from "./_components/feature-videos"
+import { marketingVideos, VIDEO_DIR, VIDEO_UPLOAD_DATE } from "../_lib/marketing-videos"
 export const metadata = pageMetadata({
   path: "/features",
   title: "Features: attendance, results, fees and more",
@@ -16,9 +18,29 @@ export const metadata = pageMetadata({
     "See what SchoolBase does for your school: NFC card and face attendance, automatic results and report cards, online fee payment, timetables, virtual classes, and portals for parents, teachers and students.",
 })
 
+const videoData = {
+  "@context": "https://schema.org",
+  "@graph": marketingVideos.map((v) => ({
+    "@type": "VideoObject",
+    "@id": `${SITE_URL}/features#${v.slug}`,
+    name: `SchoolBase: ${v.title}`,
+    description: v.blurb,
+    thumbnailUrl: `${SITE_URL}${VIDEO_DIR}/${v.slug}.jpg`,
+    contentUrl: `${SITE_URL}${VIDEO_DIR}/${v.slug}.mp4`,
+    uploadDate: VIDEO_UPLOAD_DATE,
+    duration: v.duration,
+    inLanguage: "en",
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  })),
+}
+
 const page = () => {
   return (
     <AnimatedPage className="min-h-screen pt-15">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(videoData) }}
+      />
       <div className="container flex flex-col gap-8">
         <AnimatedList
           className="flex flex-col items-center gap-2.5 text-center"
@@ -63,6 +85,7 @@ const page = () => {
             </p>
           </section>
         </div>
+        <FeatureVideos />
         <div className="flex flex-col gap-20 py-10">
           {featuresData.map((data, index) => (
             <FeatureSection

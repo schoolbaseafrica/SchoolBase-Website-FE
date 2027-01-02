@@ -251,6 +251,14 @@ export default function Home() {
               />
             </video>
           </div>
+          <p className="mt-6 text-center">
+            <Link
+              href="/features#watch"
+              className="text-accent font-semibold hover:underline"
+            >
+              Watch each part in under a minute →
+            </Link>
+          </p>
         </div>
       </section>
 
